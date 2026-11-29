@@ -12,6 +12,7 @@ import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Boss;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
+import com.kelompok8.frontend.entities.enemies.MiniBossB;
 import com.kelompok8.frontend.entities.enemies.projectiles.ProjectileManager;
 import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.UIAssets;
@@ -53,6 +54,7 @@ public class PlayState extends GameState {
 
         this.enemies.add(boss);
         this.enemies.add(new MiniBossA("Miniboss A", WorldConfig.WORLD_WIDTH - 200, WorldConfig.GROUND_Y, player, projectiles));
+        this.enemies.add(new MiniBossB("Miniboss B", WorldConfig.WORLD_WIDTH - 200, WorldConfig.GROUND_Y, player));
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.kelompok8.frontend.entities.enemies.states;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
+import com.kelompok8.frontend.entities.enemies.StateEnemy;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
 import com.kelompok8.frontend.entities.enemies.movements.BossMovement;
 
@@ -17,12 +18,12 @@ public class MoveState implements EnemyState {
     }
 
     @Override
-    public void enter(MiniBossA owner) {
+    public void enter(StateEnemy owner) {
         movement.start(owner, owner.getTarget());
     }
 
     @Override
-    public void update(MiniBossA owner, float dt) {
+    public void update(StateEnemy owner, float dt) {
         elapsed += dt;
         movement.update(dt);
         if (movement.isFinished()) {
@@ -33,5 +34,5 @@ public class MoveState implements EnemyState {
     }
 
     @Override
-    public void render(MiniBossA owner, ShapeRenderer shape) {}
+    public void render(StateEnemy owner, ShapeRenderer shape) {}
 }

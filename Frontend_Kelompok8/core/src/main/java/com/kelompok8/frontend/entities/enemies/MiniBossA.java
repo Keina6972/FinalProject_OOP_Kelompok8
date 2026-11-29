@@ -21,23 +21,19 @@ import com.kelompok8.frontend.entities.enemies.states.MoveState;
 
 // Rizki : Miniboss A (boss api phase 2). Behavior diatur State Pattern (langsung aplikasi dari tp wkwkwk (before pre-cs btw)),
 // serangannya Strategy (BossAttack) yang bisa ditambah lewat addAttack().
-public class MiniBossA extends Enemy {
+public class MiniBossA extends StateEnemy {
     private static final float FIRST_PAUSE = 1.2f;   // jeda sebelum serangan pertama
     private static final float COOLDOWN = 10f;       // cooldown semua serangan (detik), adjust aja
 
-    private final Player target;
     private final AttackSelector selector = new AttackSelector(); // pilih serangan: peluang, jarak, kombo, cooldown
     private final ActionPlanner planner = new ActionPlanner(); // rencana gerakan & jeda setelah serangan
-    private EnemyState state;   // state yang sedang aktif
-    private boolean facingRight; // menghadap player (buat flip sprite nanti)
 
     private AttackType currentAttack;    // serangan yang lagi / barusan jalan
     private AttackType lastAttack;       // serangan sebelumnya (buat kombo)
     private MovementType lastMovement;   // gerakan di jeda sebelum serangan ini (null = diam)
 
     public MiniBossA(String name, float x, float y, Player target, ProjectileManager projectiles) {
-        super(name, x, y, 60, 130, 600f, Color.ORANGE); // sementara
-        this.target = target;
+        super(name, x, y, 60, 130, 600f, Color.ORANGE, target);
 
         addAttack(AttackType.BEAM, new BeamAttack(1.0f, 0.1f, 1.0f, 0.1f, 0.8f, 25f).withTracking(60f, 0.6f));
         addAttack(AttackType.FIRE_ORB, new FireOrbAttack(projectiles, new LinearMovement(), 15, 30f, 0.8f, 0.03f, 0.5f, 450f, 12f));
@@ -45,12 +41,6 @@ public class MiniBossA extends Enemy {
         addAttack(AttackType.PILLAR, new PillarAttack(2, 0.8f, 0.35f, 25f));
 
         changeState(new IdleState(FIRST_PAUSE));
-    }
-
-    // rizki : State pattern: context
-    public final void changeState(EnemyState next) {
-        state = next;
-        state.enter(this);
     }
 
     // dipanggil AttackState waktu serangan selesai, mulai cd nya, lalu rencanain jeda (gerak dulu kalau perlu)
@@ -84,13 +74,4 @@ public class MiniBossA extends Enemy {
         facingRight = target.getCenterX() >= getCenterX();
         state.update(this, Gdx.graphics.getDeltaTime());
     }
-
-    @Override
-    public void render(ShapeRenderer shape) {
-        super.render(shape);   // badan + HP bar
-        if (active) state.render(this, shape);
-    }
-
-    public Player getTarget() { return target; }
-    public boolean isFacingRight() { return facingRight; }
 }

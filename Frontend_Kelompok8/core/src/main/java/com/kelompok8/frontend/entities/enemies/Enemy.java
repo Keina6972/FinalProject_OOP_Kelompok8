@@ -65,7 +65,9 @@ public abstract class Enemy extends Entity {
         shape.rect(x, barY, width * getHpRatio(), 6f);
     }
 
-    public void setX(float x) { this.x = x; }
+    public void setX(float x) {
+        this.x = Math.max(0f, Math.min(x, Gdx.graphics.getWidth() - width));
+    }
     public boolean isAlive() { return hp > 0f; }
     public String getName() { return name; }
     public float getHp() { return hp; }

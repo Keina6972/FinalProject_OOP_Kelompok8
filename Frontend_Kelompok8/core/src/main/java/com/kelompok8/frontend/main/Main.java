@@ -50,6 +50,9 @@ public class Main extends ApplicationAdapter {
     @Override
     public void resize(int width, int height) {
         gsm.resize(width, height);
+        if (width <= 0 || height <= 0) return;
+        batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+        shape.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
     }
 
     @Override
