@@ -68,6 +68,8 @@ public abstract class Enemy extends Entity {
     public void setX(float x) {
         this.x = Math.max(0f, Math.min(x, Gdx.graphics.getWidth() - width));
     }
+    public void setY(float y) { this.y = y; }
+
     public boolean isAlive() { return hp > 0f; }
     public String getName() { return name; }
     public float getHp() { return hp; }
