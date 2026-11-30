@@ -15,9 +15,9 @@ import java.util.List;
 public class OmniSlashBarrageAttack implements BossAttack {
     private enum Phase { WINDUP_OUT, DASH_OUT, BARRAGE, DASH_IN, DONE }
 
-    private static final float BARRAGE_DURATION = 10.0f;
-    private static final float SPAWN_INTERVAL = 0.55f;
-    private static final float TELEGRAPH_TIME = 0.55f;
+    private static final float BARRAGE_DURATION = 5.0f;
+    private static final float SPAWN_INTERVAL = 0.65f;
+    private static final float TELEGRAPH_TIME = 0.75f;
     private static final float STRIKE_TIME = 0.14f;
 
     private static final float DASH_OUT_TIME = 0.22f;
@@ -151,10 +151,10 @@ public class OmniSlashBarrageAttack implements BossAttack {
         float cx = MathUtils.clamp(target.getCenterX(), 24f, w - 24f);
         float cy = MathUtils.clamp(target.getCenterY(), floor + 16f, h - 24f);
 
-        float angleDeg = MathUtils.random(0f, 360f);
-        float rad = angleDeg * MathUtils.degreesToRadians;
-        float dx = MathUtils.cos(rad);
-        float dy = MathUtils.sin(rad);
+        float entryAngleDeg = MathUtils.random(20f, 160f);
+        float rad = entryAngleDeg * MathUtils.degreesToRadians;
+        float dx = -MathUtils.cos(rad);
+        float dy = -MathUtils.sin(rad);
 
         float tMin = -Float.MAX_VALUE;
         float tMax = Float.MAX_VALUE;

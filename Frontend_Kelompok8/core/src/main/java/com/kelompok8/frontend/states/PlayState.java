@@ -62,7 +62,7 @@ public class PlayState extends GameState {
 
         this.enemies.add(boss);
         //nonaktifin bentar ampe gw beresin MiniBossB  -Baygonz
-        //this.enemies.add(new MiniBossA("Miniboss A", WorldConfig.WORLD_WIDTH - 200, WorldConfig.GROUND_Y, player, projectiles));
+        // this.enemies.add(new MiniBossA("Miniboss A", WorldConfig.WORLD_WIDTH - 200, WorldConfig.GROUND_Y, player, projectiles));
         this.enemies.add(new MiniBossB("Miniboss B", WorldConfig.WORLD_WIDTH - 200, WorldConfig.GROUND_Y, player));
     }
 

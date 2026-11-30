@@ -53,8 +53,8 @@ public class DashAboveMovement implements BossMovement {
         startX = owner.getX();
         startY = owner.getY();
 
-        float screenW = Gdx.graphics.getWidth();
-        float screenH = Gdx.graphics.getHeight();
+        float screenW = WorldConfig.WORLD_WIDTH;
+        float screenH = WorldConfig.WORLD_HEIGHT;
         float maxX = Math.max(0f, screenW - owner.getWidth());
         float maxY = Math.max(WorldConfig.GROUND_Y + 130f, screenH - owner.getHeight() - 20f);
 

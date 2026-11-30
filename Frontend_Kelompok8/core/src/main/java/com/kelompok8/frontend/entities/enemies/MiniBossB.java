@@ -7,10 +7,7 @@ import com.kelompok8.frontend.entities.enemies.ai.ActionPlan;
 import com.kelompok8.frontend.entities.enemies.ai.AttackSelector;
 import com.kelompok8.frontend.entities.enemies.ai.AttackType;
 import com.kelompok8.frontend.entities.enemies.ai.MeleeActionPlanner;
-import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
-import com.kelompok8.frontend.entities.enemies.attacks.OmniSlashBarrageAttack;
-import com.kelompok8.frontend.entities.enemies.attacks.SlamAttack;
-import com.kelompok8.frontend.entities.enemies.attacks.SlashAttack;
+import com.kelompok8.frontend.entities.enemies.attacks.*;
 import com.kelompok8.frontend.entities.enemies.movements.MeleeMovementPlanner;
 import com.kelompok8.frontend.entities.enemies.movements.MovementMath;
 import com.kelompok8.frontend.entities.enemies.movements.MovementType;
@@ -42,6 +39,7 @@ public class MiniBossB extends StateEnemy {
         addAttack(AttackType.SLASH, new SlashAttack(0.45f, 0.30f, 0.40f, 125f, 115f, 20f));
         addAttack(AttackType.SLAM, new SlamAttack(0.45f, 120f, 1050f, 720f, 50f, 0.55f, 25f));
         addAttack(AttackType.OMNI_BARRAGE, new OmniSlashBarrageAttack());
+        addAttack(AttackType.BOUNCING_BALL, new BouncingBallAttack());
 
         changeState(new IdleState(FIRST_PAUSE));
     }
@@ -67,6 +65,11 @@ public class MiniBossB extends StateEnemy {
             lastAttack = currentAttack;
         }
 
+        if (currentAttack == AttackType.OMNI_BARRAGE) {
+            executeAttack(AttackType.BOUNCING_BALL);
+            return;
+        }
+
         ActionPlan plan = planner.afterAttack(this, target, lastAttack);
         lastMovement = plan.movement == null ? null : plan.movement.getType();
 
@@ -82,14 +85,14 @@ public class MiniBossB extends StateEnemy {
             return;
         }
 
-        // Jika di tanah dan player berada dalam jangkauan melee, tebas ke depan
+        // Jika di ground dan player berada dalam jangkauan melee, tebas ke depan
         float gap = MovementMath.gap(this, target);
         if (gap <= MeleeMovementPlanner.SLASH_RANGE) {
             executeAttack(AttackType.SLASH);
             return;
         }
 
-        // Jika player masih jauh di tanah, langsung dash ke atas player
+        // Jika player masih jauh di ground, langsung dash ke atas player
         lastMovement = MovementType.DASH_ABOVE;
         changeState(new MoveState(planner.createDashAbove(), 0.20f));
     }

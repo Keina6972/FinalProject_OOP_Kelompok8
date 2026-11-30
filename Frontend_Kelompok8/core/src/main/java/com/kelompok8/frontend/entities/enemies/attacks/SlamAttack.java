@@ -87,6 +87,9 @@ public class SlamAttack implements BossAttack {
         timer -= dt;
         phaseTime += dt;
 
+        float maxX = Math.max(0f, WorldConfig.WORLD_WIDTH - owner.getWidth());
+        float maxY = Math.max(WorldConfig.GROUND_Y + 120f, WorldConfig.WORLD_HEIGHT - owner.getHeight());
+
         switch (phase) {
             case WINDUP:
                 float p = Math.min(1f, phaseTime / Math.max(windupTime, 0.0001f));

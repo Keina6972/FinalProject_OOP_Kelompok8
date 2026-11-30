@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.kelompok8.frontend.entities.Entity;
+import com.kelompok8.frontend.utils.WorldConfig;
 
 public abstract class Enemy extends Entity {
     protected final String name;
@@ -74,7 +75,7 @@ public abstract class Enemy extends Entity {
     }
 
     public void setX(float x) {
-        this.x = Math.max(0f, Math.min(x, Gdx.graphics.getWidth() - width));
+        this.x = Math.max(0f, Math.min(x, WorldConfig.WORLD_WIDTH - width));
     }
     public void setY(float y) { this.y = y; }
 
