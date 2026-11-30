@@ -123,14 +123,12 @@ public class PlayState extends GameState {
             return;
         }
         scoreSubmitted = true;
-        playerStats.setLastScoreStatus("Saving score...");
-        PlayerStats statsRef = playerStats;
         gsm.getScoreboard().submitScore(
-            statsRef.getPlayerName(),
-            statsRef.getElapsedTime(),
+            playerStats.getPlayerName(),
+            playerStats.getElapsedTime(),
             player.getHp(),
-            saved -> statsRef.setLastScoreStatus("Score saved"),
-            err -> statsRef.setLastScoreStatus(err)
+            saved -> System.out.println("[SCORE] Saved"),
+            err -> System.out.println("[SCORE] " + err)
         );
     }
 

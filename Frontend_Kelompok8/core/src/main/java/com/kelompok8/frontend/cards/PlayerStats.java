@@ -10,7 +10,6 @@ public class PlayerStats {
 
     private String playerName = "Player";
     private float elapsedTime = 0f;
-    private String lastScoreStatus = "";
 
     public void applyCard(BuffCard card) {
         if (card == null) return;
@@ -77,13 +76,5 @@ public class PlayerStats {
         if (dt > 0f) {
             this.elapsedTime += dt;
         }
-    }
-
-    public String getLastScoreStatus() {
-        return lastScoreStatus;
-    }
-
-    public void setLastScoreStatus(String lastScoreStatus) {
-        this.lastScoreStatus = lastScoreStatus == null ? "" : lastScoreStatus;
     }
 }

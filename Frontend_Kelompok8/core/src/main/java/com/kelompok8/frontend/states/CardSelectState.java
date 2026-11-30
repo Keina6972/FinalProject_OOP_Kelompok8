@@ -247,25 +247,7 @@ public class CardSelectState extends GameState {
             drawHintBar(batch, fonts.smallFont, ui, screenW, screenH * 0.12f);
         }
 
-        drawScoreStatus(batch, fonts.smallFont, screenW, screenH);
-
         batch.end();
-    }
-
-    private void drawScoreStatus(SpriteBatch batch, BitmapFont font, float screenW, float screenH) {
-        String status = playerStats.getLastScoreStatus();
-        if (status == null || status.isEmpty()) {
-            return;
-        }
-        if ("Score saved".equals(status)) {
-            font.setColor(Color.GREEN);
-        } else if ("Saving score...".equals(status)) {
-            font.setColor(Color.LIGHT_GRAY);
-        } else {
-            font.setColor(Color.ORANGE);
-        }
-        layout.setText(font, status);
-        font.draw(batch, status, screenW - layout.width - 20f, screenH - 18f);
     }
 
     private void drawHintBar(SpriteBatch batch, BitmapFont font, UIAssets ui, float screenW, float centerY) {
