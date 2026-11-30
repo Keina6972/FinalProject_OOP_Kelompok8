@@ -10,16 +10,22 @@ import com.kelompok8.frontend.entities.enemies.ai.MeleeActionPlanner;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
 import com.kelompok8.frontend.entities.enemies.attacks.SlamAttack;
 import com.kelompok8.frontend.entities.enemies.attacks.SlashAttack;
+import com.kelompok8.frontend.entities.enemies.movements.MeleeMovementPlanner;
 import com.kelompok8.frontend.entities.enemies.movements.MovementMath;
 import com.kelompok8.frontend.entities.enemies.movements.MovementType;
 import com.kelompok8.frontend.entities.enemies.states.AttackState;
 import com.kelompok8.frontend.entities.enemies.states.IdleState;
 import com.kelompok8.frontend.entities.enemies.states.MoveState;
+import com.kelompok8.frontend.utils.WorldConfig;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public class MiniBossB extends StateEnemy {
-    private static final float FIRST_PAUSE = 0.9f;
-    private static final float COOLDOWN = 2.0f;
+    private static final float FIRST_PAUSE = 0.8f;
+    private static final float COOLDOWN = 1.0f;
 
+    private final Map<AttackType, BossAttack> attacks = new EnumMap<>(AttackType.class);
     private final AttackSelector selector = new AttackSelector();
     private final MeleeActionPlanner planner = new MeleeActionPlanner();
 
@@ -38,8 +44,10 @@ public class MiniBossB extends StateEnemy {
 
     @Override
     public final void startIdle() {
-        selector.startCooldown(currentAttack);
-        lastAttack = currentAttack;
+        if (currentAttack != null) {
+            selector.startCooldown(currentAttack);
+            lastAttack = currentAttack;
+        }
 
         ActionPlan plan = planner.afterAttack(this, target, lastAttack);
         lastMovement = plan.movement == null ? null : plan.movement.getType();
@@ -50,23 +58,32 @@ public class MiniBossB extends StateEnemy {
 
     @Override
     public void startNextAttack() {
-        // Jika player berada di bawah boss, menghantam ke bawah
-        if (isPlayerBelow() && selector.isReady(AttackType.SLAM)) {
-            currentAttack = AttackType.SLAM;
-        } else {
-            float gap = MovementMath.gap(this, target);
-            currentAttack = selector.choose(gap, lastAttack, lastMovement);
+        // Pengaman anti-stuck: jika boss berada di udara, wajib langsung slam ke bawah
+        if (getY() > WorldConfig.GROUND_Y + 5f) {
+            executeAttack(AttackType.SLAM);
+            return;
         }
+
+        // Jika di tanah dan player berada dalam jangkauan melee, tebas ke depan
+        float gap = MovementMath.gap(this, target);
+        if (gap <= MeleeMovementPlanner.SLASH_RANGE) {
+            executeAttack(AttackType.SLASH);
+            return;
+        }
+
+        // Jika player masih jauh di tanah, langsung dash ke atas player
+        lastMovement = MovementType.DASH_ABOVE;
+        changeState(new MoveState(planner.createDashAbove(), 0.20f));
+    }
+
+    @Override
+    public void executeAttack(AttackType type) {
+        currentAttack = type;
         changeState(new AttackState(selector.get(currentAttack)));
     }
 
-    private boolean isPlayerBelow() {
-        boolean verticallyBelow = getY() > target.getY() + target.getHeight() * 0.5f;
-        boolean horizontallyClose = Math.abs(getCenterX() - target.getCenterX()) <= 110f;
-        return verticallyBelow && horizontallyClose;
-    }
-
     public final void addAttack(AttackType type, BossAttack attack) {
+        attacks.put(type, attack);
         selector.register(type, attack, COOLDOWN);
     }
 

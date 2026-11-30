@@ -109,7 +109,7 @@ public class PlayState extends GameState {
             if (enemy.isActive()) {
                 allEnemiesDefeated = false;
 
-                if (CollisionDetector.checkCollision(player, enemy)) {
+                if (enemy.dealsContactDamage() && CollisionDetector.checkCollision(player, enemy)) {
                     player.takeDamage(BOSS_CONTACT_DAMAGE);
                 }
             }
