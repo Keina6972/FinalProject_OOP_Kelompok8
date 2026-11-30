@@ -31,7 +31,7 @@ import com.kelompok8.frontend.entities.enemies.states.MoveState;
 // Behavior menggunakan State Pattern.
 // Serangan menggunakan Strategy Pattern.
 
-public class MiniBossA extends Enemy {
+public class MiniBossA extends StateEnemy  {
 
     private static final float FIRST_PAUSE = 1.2f;
     private static final float COOLDOWN = 10f;
@@ -48,14 +48,9 @@ public class MiniBossA extends Enemy {
     private float damageFlashTimer = 0f;
 
     private final Boss1Assets bossAssets;
-    private final Player target;
 
     private final AttackSelector selector = new AttackSelector();
     private final ActionPlanner planner = new ActionPlanner();
-
-    private EnemyState state;
-
-    private boolean facingRight;
 
     private AttackType currentAttack;
     private AttackType lastAttack;
@@ -93,9 +88,7 @@ public class MiniBossA extends Enemy {
         ProjectileManager projectiles
     ) {
 
-        super(name, x, y, 60, 130, 600f, Color.ORANGE);
-
-        this.target = target;
+        super(name, x, y, 60, 130, 600f, Color.ORANGE, target);
 
         this.bossAssets =
             GameAssetManager.getInstance().getBoss1Assets();
@@ -165,22 +158,6 @@ public class MiniBossA extends Enemy {
 
         changeState(new IdleState(FIRST_PAUSE));
     }
-
-
-    // =====================================================
-    // STATE MANAGEMENT
-    // =====================================================
-
-    public final void changeState(EnemyState next) {
-
-        if (dying || next == null) {
-            return;
-        }
-
-        state = next;
-        state.enter(this);
-    }
-
 
     // =====================================================
     // DEATH MANAGEMENT
