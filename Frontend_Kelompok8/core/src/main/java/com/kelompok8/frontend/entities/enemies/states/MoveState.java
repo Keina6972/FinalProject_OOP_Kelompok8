@@ -1,13 +1,17 @@
 package com.kelompok8.frontend.entities.enemies.states;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.kelompok8.frontend.entities.enemies.StateEnemy;
-import com.kelompok8.frontend.entities.enemies.ai.AttackType;
+
+import com.kelompok8.frontend.entities.enemies.MiniBossA;
 import com.kelompok8.frontend.entities.enemies.movements.BossMovement;
 
+// Menjalankan satu gerakan (jalan/dash) sampai selesai,
+// lalu melanjutkan ke state berikutnya.
 public class MoveState implements EnemyState {
+
     private final BossMovement movement;
     private final float pause;
+
     private float elapsed = 0f;
 
     public MoveState(BossMovement movement, float pause) {
@@ -16,23 +20,53 @@ public class MoveState implements EnemyState {
     }
 
     @Override
-    public void enter(StateEnemy owner) {
+    public void enter(MiniBossA owner) {
+
+        if (movement == null) {
+            owner.startNextAttack();
+            return;
+        }
+
         movement.start(owner, owner.getTarget());
+
+        // Menghubungkan jenis movement dengan animasi boss.
+        switch (movement.getType()) {
+
+            case DASH_FORWARD:
+                owner.setAnimation("dash_forward");
+                break;
+
+            case DASH_BACKWARD:
+                owner.setAnimation("dash_backward");
+                break;
+
+            default:
+                owner.setAnimation("idle");
+                break;
+        }
     }
 
     @Override
-    public void update(StateEnemy owner, float dt) {
+    public void update(MiniBossA owner, float dt) {
+
+        if (movement == null) {
+            owner.startNextAttack();
+            return;
+        }
+
         elapsed += dt;
+
         movement.update(dt);
+
         if (movement.isFinished()) {
-            AttackType followUp = movement.getFollowUpAttack();
-            if (followUp != null) {
-                owner.executeAttack(followUp);
-                return;
-            }
+
             float remaining = pause - elapsed;
-            if (remaining > 0f) owner.changeState(new IdleState(remaining));
-            else owner.startNextAttack();
+
+            if (remaining > 0f) {
+                owner.changeState(new IdleState(remaining));
+            } else {
+                owner.startNextAttack();
+            }
         }
     }
 
@@ -42,7 +76,8 @@ public class MoveState implements EnemyState {
     }
 
     @Override
-    public void render(StateEnemy owner, ShapeRenderer shape) {
+    public void render(MiniBossA owner, ShapeRenderer shape) {
+
         if (movement != null) {
             movement.render(shape);
         }

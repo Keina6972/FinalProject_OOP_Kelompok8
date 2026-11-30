@@ -1,138 +1,322 @@
 package com.kelompok8.frontend.entities.enemies.attacks;
 
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
+import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
 import com.kelompok8.frontend.entities.enemies.projectiles.ProjectileManager;
 import com.kelompok8.frontend.entities.enemies.projectiles.ProjectileMovement;
 
-// ntar ganti, CAST = fire_orb_form, orb terbang = fire_orb_fly, kena = fire_orb_impact (nanti diganti sprite)
+// Rodinal Mukhtar Aulya:
+// Fire Orb Attack menggunakan animasi fire_orb_form,
+// fire_orb_fly, dan fire_orb_impact dari Boss1Assets.
 
 public class FireOrbAttack implements BossAttack {
-    private enum Phase { CAST, FIRE, RECOVERY, DONE }
 
-    private static final float MUZZLE_GAP = 22f;      // jarak titik tembak dari sisi depan boss
-    private static final float MUZZLE_HEIGHT = 0.62f; // tinggi titik tembak (0..1 dari tinggi boss)
+    private enum Phase {
+        CAST,
+        FIRE,
+        RECOVERY,
+        DONE
+    }
+
+    private static final float MUZZLE_GAP = 22f;
+    private static final float MUZZLE_HEIGHT = 0.62f;
 
     private final ProjectileManager manager;
-    private final ProjectileMovement movement;   // gerakan orb (di-inject, sekarang LinearMovement)
-    private final int shotCount;                 // jumlah tembakan per serangan
-    private final float maxOffset;               // batas sudut random
-    private final float castTime, shotInterval, recoveryTime;
-    private final float speed, damage;
+    private final ProjectileMovement movement;
+
+    private final int shotCount;
+    private final float maxOffset;
+
+    private final float castTime;
+    private final float shotInterval;
+    private final float recoveryTime;
+
+    private final float speed;
+    private final float damage;
 
     private Phase phase = Phase.DONE;
+
     private float timer;
     private float shotTimer;
+
     private int shotIndex;
+
     private float lockedAngle;
+
     private boolean facingRight;
+
     private Enemy owner;
     private Player target;
 
-    public FireOrbAttack(ProjectileManager manager, ProjectileMovement movement, int shotCount, float maxOffset,
-                         float castTime, float shotInterval, float recoveryTime, float speed, float damage) {
+
+    // ==================================================
+    // CONSTRUCTOR
+    // ==================================================
+
+    public FireOrbAttack(
+        ProjectileManager manager,
+        ProjectileMovement movement,
+        int shotCount,
+        float maxOffset,
+        float castTime,
+        float shotInterval,
+        float recoveryTime,
+        float speed,
+        float damage
+    ) {
+
         this.manager = manager;
         this.movement = movement;
+
         this.shotCount = Math.max(1, shotCount);
         this.maxOffset = Math.abs(maxOffset);
-        this.castTime = castTime;
-        this.shotInterval = shotInterval;
-        this.recoveryTime = recoveryTime;
+
+        this.castTime = Math.max(0f, castTime);
+        this.shotInterval = Math.max(0.01f, shotInterval);
+        this.recoveryTime = Math.max(0f, recoveryTime);
+
         this.speed = speed;
         this.damage = damage;
     }
 
+
+    // ==================================================
+    // START ATTACK
+    // ==================================================
+
     @Override
     public void start(Enemy owner, Player target) {
+
         this.owner = owner;
         this.target = target;
+
         phase = Phase.CAST;
+
         timer = castTime;
+        shotTimer = 0f;
+
         shotIndex = 0;
+
         updateFacing();
     }
 
+
+    // ==================================================
+    // UPDATE
+    // ==================================================
+
     @Override
     public void update(float dt) {
+
         if (phase == Phase.DONE) return;
 
         switch (phase) {
+
+            // ==========================================
+            // CAST
+            // ==========================================
+
             case CAST:
-                updateFacing(); // selama casting titik tembak ada di sisi yang menghadap player
+
+                updateFacing();
+
                 timer -= dt;
+
                 if (timer <= 0f) {
+
                     phase = Phase.FIRE;
-                    shotTimer = 0f; // tembakan pertama langsung
+
+                    shotTimer = 0f;
                 }
+
                 break;
+
+
+            // ==========================================
+            // FIRE
+            // ==========================================
+
             case FIRE:
+
                 shotTimer -= dt;
-                while (shotTimer <= 0f && shotIndex < shotCount) {
+
+                while (
+                    shotTimer <= 0f &&
+                        shotIndex < shotCount
+                ) {
+
                     if (shotIndex == 0) {
-                        updateFacing();                // sisi tembak terakhir dikunci di sini
-                        lockedAngle = angleToTarget(); // arah dikunci ke posisi player SEKARANG
+
+                        updateFacing();
+
+                        lockedAngle = angleToTarget();
                     }
-                    float randomOffset = MathUtils.random(-maxOffset, maxOffset); // arah tembakan random
+
+                    float randomOffset =
+                        MathUtils.random(
+                            -maxOffset,
+                            maxOffset
+                        );
+
                     fireShot(randomOffset);
+
                     shotIndex++;
+
                     shotTimer += shotInterval;
                 }
+
                 if (shotIndex >= shotCount) {
+
                     phase = Phase.RECOVERY;
+
                     timer = recoveryTime;
                 }
+
                 break;
+
+
+            // ==========================================
+            // RECOVERY
+            // ==========================================
+
             case RECOVERY:
+
                 timer -= dt;
-                if (timer <= 0f) phase = Phase.DONE;
+
+                if (timer <= 0f) {
+
+                    phase = Phase.DONE;
+                }
+
                 break;
+
+
             default:
                 break;
         }
     }
 
+
+    // ==================================================
+    // FIRE PROJECTILE
+    // ==================================================
+
     private void fireShot(float offset) {
-        // offset positif selalu ke atas: kalau boss menghadap kiri, putarannya dibalik
-        float angle = lockedAngle + (facingRight ? offset : -offset);
+
+        // Offset positif selalu ke atas.
+        // Jika boss menghadap kiri, arah spread dibalik.
+
+        float angle =
+            lockedAngle +
+                (facingRight ? offset : -offset);
+
         float rad = (float) Math.toRadians(angle);
-        manager.spawnFireOrb(muzzleX(), muzzleY(),
-            (float) Math.cos(rad) * speed, (float) Math.sin(rad) * speed, damage, movement);
+
+        float vx = (float) Math.cos(rad) * speed;
+        float vy = (float) Math.sin(rad) * speed;
+
+        // Rodinal Mukhtar Aulya:
+        // Spawn projectile menggunakan FireOrb.
+        // Animasi form, fly, dan impact diatur oleh FireOrb.
+
+        manager.spawnFireOrb(
+            muzzleX(),
+            muzzleY(),
+            vx,
+            vy,
+            damage,
+            movement
+        );
     }
 
-    // sudut dari titik tembak ke tengah badan player
+
+    // ==================================================
+    // TARGET ANGLE
+    // ==================================================
+
     private float angleToTarget() {
-        return (float) Math.toDegrees(Math.atan2(target.getCenterY() - muzzleY(), target.getCenterX() - muzzleX()));
+
+        return (float) Math.toDegrees(
+            Math.atan2(
+                target.getCenterY() - muzzleY(),
+                target.getCenterX() - muzzleX()
+            )
+        );
     }
+
+
+    // ==================================================
+    // FACING
+    // ==================================================
 
     private void updateFacing() {
-        Rectangle o = owner.getBounds();
-        Rectangle t = target.getBounds();
-        facingRight = (t.x + t.width / 2f) >= (o.x + o.width / 2f);
+
+        if (owner == null || target == null) return;
+
+        Rectangle ownerBounds = owner.getBounds();
+        Rectangle targetBounds = target.getBounds();
+
+        facingRight =
+            targetBounds.x + targetBounds.width / 2f >=
+                ownerBounds.x + ownerBounds.width / 2f;
     }
+
+
+    // ==================================================
+    // MUZZLE POSITION
+    // ==================================================
 
     private float muzzleX() {
-        Rectangle o = owner.getBounds();
-        return facingRight ? o.x + o.width + MUZZLE_GAP : o.x - MUZZLE_GAP;
+
+        Rectangle bounds = owner.getBounds();
+
+        return facingRight
+            ? bounds.x + bounds.width + MUZZLE_GAP
+            : bounds.x - MUZZLE_GAP;
     }
+
 
     private float muzzleY() {
-        Rectangle o = owner.getBounds();
-        return o.y + o.height * MUZZLE_HEIGHT;
+
+        Rectangle bounds = owner.getBounds();
+
+        return bounds.y + bounds.height * MUZZLE_HEIGHT;
     }
 
-    // placeholder sebelum sprite asli
+
+    // ==================================================
+    // RENDER
+    // ==================================================
+
     @Override
     public void render(ShapeRenderer shape) {
-        if (phase != Phase.CAST && phase != Phase.FIRE) return;
 
-        shape.setColor(Color.ORANGE);
-        shape.circle(muzzleX(), muzzleY(), 10f);
+        // Rodinal Mukhtar Aulya:
+        // Visual projectile sekarang menggunakan SpriteBatch.
+        // Tidak lagi menggambar lingkaran placeholder.
     }
 
+
     @Override
-    public boolean isFinished() { return phase == Phase.DONE; }
+    public void render(SpriteBatch batch) {
+        // Fire Orb dirender oleh ProjectileManager.
+    }
+
+
+    // ==================================================
+    // FINISHED
+    // ==================================================
+
+    @Override
+    public boolean isFinished() {
+
+        return phase == Phase.DONE;
+    }
 }

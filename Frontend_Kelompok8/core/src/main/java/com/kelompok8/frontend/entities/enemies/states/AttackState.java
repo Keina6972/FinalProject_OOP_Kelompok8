@@ -1,12 +1,15 @@
 package com.kelompok8.frontend.entities.enemies.states;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
-import com.kelompok8.frontend.entities.enemies.StateEnemy;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
 
-// Rizki : Menjalankan satu serangan (Strategy) sampai selesai, lalu balik ke idle
+// Menjalankan satu serangan (Strategy) sampai selesai,
+// kemudian kembali ke state Idle.
 public class AttackState implements EnemyState {
+
     private final BossAttack attack;
 
     public AttackState(BossAttack attack) {
@@ -14,14 +17,18 @@ public class AttackState implements EnemyState {
     }
 
     @Override
-    public void enter(StateEnemy owner) {
+    public void enter(MiniBossA owner) {
         attack.start(owner, owner.getTarget());
     }
 
     @Override
-    public void update(StateEnemy owner, float dt) {
+    public void update(MiniBossA owner, float dt) {
+
         attack.update(dt);
-        if (attack.isFinished()) owner.startIdle();
+
+        if (attack.isFinished()) {
+            owner.startIdle();
+        }
     }
 
     @Override
@@ -30,7 +37,12 @@ public class AttackState implements EnemyState {
     }
 
     @Override
-    public void render(StateEnemy owner, ShapeRenderer shape) {
+    public void render(MiniBossA owner, ShapeRenderer shape) {
         attack.render(shape);
+    }
+
+    // Rendering efek serangan menggunakan SpriteBatch.
+    public void render(MiniBossA owner, SpriteBatch batch) {
+        attack.render(batch);
     }
 }

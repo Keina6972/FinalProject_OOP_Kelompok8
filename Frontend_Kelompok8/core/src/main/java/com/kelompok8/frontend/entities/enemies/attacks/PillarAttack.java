@@ -1,39 +1,75 @@
 package com.kelompok8.frontend.entities.enemies.attacks;
 
-import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
+
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
+import com.kelompok8.frontend.entities.enemies.MiniBossA;
+import com.kelompok8.frontend.entities.enemies.Boss1Assets;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 import java.util.ArrayList;
 import java.util.List;
 
 // rikzi : Serangan pillar kek Pure Vessel dari hollow knight
-// harusnya, selain angka random dan sprite, ga ada lagi yg perlu diubah
+// Rodinal Mukhtar Aulya:
+// Integrasi spritesheet dan sinkronisasi animasi Flame Pillars.
 public class PillarAttack implements BossAttack {
-    private enum Phase { WAITING, WARNING, RISING, HOLDING, RETRACTING, DONE }
 
-    // angka random, adjust aja nanti
+    private enum Phase {
+        WAITING,
+        WARNING,
+        RISING,
+        HOLDING,
+        RETRACTING,
+        DONE
+    }
+
     private static final float FLOOR_Y = WorldConfig.GROUND_Y;
-    private static final float PILLAR_WIDTH = 32f;
-    private static final float PILLAR_HEIGHT = 320f;
-    private static final float SPACING = 104f;        // jarak antar pusat pilar
-    private static final float EDGE_MARGIN = 48f;     // pilar min. segini dari dinding, biar celah di tepi arena tidak sempit
-    private static final float RISE_TIME = 0.12f;     // muncul cepat
-    private static final float RETRACT_TIME = 0.25f;
-    private static final float WAVE_INTERVAL = 1.3f;  // jeda antar awal gelombang
-    private static final float RECOVERY_TIME = 0.8f;  // boss diam setelah pilar selesai
 
-    // satu pilar
+    // Hitbox collision.
+    private static final float PILLAR_WIDTH = 42f;
+    private static final float PILLAR_HEIGHT = 160f;
+
+    // Ukuran canvas spritesheet.
+    private static final float FRAME_SIZE = 512f;
+    private static final float SPRITE_SCALE = 0.35f;
+
+    private static final float DRAW_SIZE =
+        FRAME_SIZE * SPRITE_SCALE;
+
+    // Jarak antarpilar.
+    private static final float SPACING = 144f;
+    private static final float EDGE_MARGIN = 48f;
+
+    // Durasi animasi berdasarkan spritesheet 12 FPS.
+    private static final float RISE_TIME = 10f / 12f;
+    private static final float RETRACT_TIME = 8f / 12f;
+
+    private static final float WAVE_INTERVAL = 1.3f;
+    private static final float RECOVERY_TIME = 0.8f;
+
+    private static final String WARNING_ANIMATION = "pillar_warning";
+    private static final String ERUPT_ANIMATION = "pillar_erupt";
+    private static final String FADE_ANIMATION = "pillar_fade";
+
     private static class Pillar {
+
         final float centerX;
+
         Phase phase = Phase.WAITING;
-        float timer;      // sisa waktu fase sekarang
+
+        float timer;
+        float animationTime = 0f;
+
         float height = 0f;
-        float progress = 0f; // 0..1 progres fase sekarang (buat animasi)
+        float progress = 0f;
+
+        boolean hasDamagedTarget = false;
 
         Pillar(float centerX, float delay) {
             this.centerX = centerX;
@@ -42,140 +78,334 @@ public class PillarAttack implements BossAttack {
     }
 
     private final int waves;
-    private final float warnTime, holdTime, damage;
+
+    private final float warnTime;
+    private final float holdTime;
+    private final float damage;
 
     private final List<Pillar> pillars = new ArrayList<>();
-    private boolean finished = true;
-    private float recoveryTimer;
-    private Player target;
 
-    public PillarAttack(int waves, float warnTime, float holdTime, float damage) {
+    private Player target;
+    private Boss1Assets bossAssets;
+
+    private boolean finished = true;
+
+    private float recoveryTimer;
+
+    public PillarAttack(
+        int waves,
+        float warnTime,
+        float holdTime,
+        float damage
+    ) {
+
         this.waves = Math.max(1, waves);
-        this.warnTime = warnTime;
-        this.holdTime = holdTime;
+
+        this.warnTime = Math.max(0.01f, warnTime);
+        this.holdTime = Math.max(0.01f, holdTime);
+
         this.damage = damage;
     }
 
     @Override
     public void start(Enemy owner, Player target) {
+
         this.target = target;
+
+        if (owner instanceof MiniBossA) {
+            bossAssets = ((MiniBossA) owner).getBossAssets();
+        }
+
         pillars.clear();
+
         finished = false;
+
         recoveryTimer = RECOVERY_TIME;
 
-        // posisi awal diacak biar tiap serangan beda
+        float worldWidth = WorldConfig.WORLD_WIDTH;
+
+        // Posisi awal diacak.
         float baseOffset = MathUtils.random(0f, SPACING);
+
         for (int w = 0; w < waves; w++) {
-            float shift = (w % 2 == 1) ? SPACING / 2f : 0f;   // gelombang ganjil digeser setengah jarak
+
+            // Gelombang ganjil digeser setengah jarak.
+            float shift = (w % 2 == 1)
+                ? SPACING / 2f
+                : 0f;
+
             float delay = w * WAVE_INTERVAL;
-            for (float x = baseOffset + shift - SPACING; x < WorldConfig.WORLD_WIDTH + SPACING; x += SPACING) {
-                pillars.add(new Pillar(x, delay));
+
+            float startX = baseOffset + shift;
+
+            for (
+                float x = startX;
+                x <= worldWidth - EDGE_MARGIN;
+                x += SPACING
+            ) {
+
+                if (x >= EDGE_MARGIN) {
+                    pillars.add(new Pillar(x, delay));
+                }
             }
         }
     }
 
     @Override
     public void update(float dt) {
+
         if (finished) return;
 
         boolean allDone = true;
+
         for (Pillar p : pillars) {
+
             updatePillar(p, dt);
-            if (p.phase != Phase.DONE) allDone = false;
+
+            if (p.phase != Phase.DONE) {
+                allDone = false;
+            }
         }
 
-        // selesai setelah semua pilar hilang + masa recovery
         if (allDone) {
+
             recoveryTimer -= dt;
-            if (recoveryTimer <= 0f) finished = true;
-        }
-    }
 
-    private void updatePillar(Pillar p, float dt) {
-        if (p.phase == Phase.DONE) return;
-        p.timer -= dt;
-
-        switch (p.phase) {
-            case WAITING:
-                if (p.timer <= 0f) enter(p, Phase.WARNING, warnTime);
-                break;
-            case WARNING:
-                p.progress = 1f - p.timer / warnTime;
-                if (p.timer <= 0f) enter(p, Phase.RISING, RISE_TIME);
-                break;
-            case RISING:
-                p.progress = 1f - Math.max(p.timer, 0f) / RISE_TIME;
-                p.height = PILLAR_HEIGHT * (1f - (1f - p.progress) * (1f - p.progress)); // melambat di ujung
-                checkHit(p);
-                if (p.timer <= 0f) enter(p, Phase.HOLDING, holdTime);
-                break;
-            case HOLDING:
-                p.height = PILLAR_HEIGHT;
-                checkHit(p);
-                if (p.timer <= 0f) enter(p, Phase.RETRACTING, RETRACT_TIME);
-                break;
-            case RETRACTING:
-                p.progress = 1f - Math.max(p.timer, 0f) / RETRACT_TIME;
-                p.height = PILLAR_HEIGHT * (1f - p.progress);
-                if (p.timer <= 0f) { p.phase = Phase.DONE; p.height = 0f; }
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void enter(Pillar p, Phase next, float duration) {
-        p.phase = next;
-        p.timer = duration;
-        p.progress = 0f;
-    }
-
-    // cek tabrakan pilar dengan player
-    private void checkHit(Pillar p) {
-        if (target == null || !target.isActive()) return;
-        if (hitbox(p).overlaps(target.getBounds())) {
-            target.takeDamage(damage);
-        }
-    }
-
-    private Rectangle hitbox(Pillar p) {
-        return new Rectangle(p.centerX - PILLAR_WIDTH / 2f, FLOOR_Y, PILLAR_WIDTH, p.height);
-    }
-
-    @Override
-    public void render(ShapeRenderer shape) {
-        for (Pillar p : pillars) {
-            switch (p.phase) {
-                case WARNING:    drawWarning(shape, p);    break;
-                case RISING:
-                case HOLDING:    drawPillar(shape, p);     break;
-                case RETRACTING: drawRetracting(shape, p); break;
-                default: break;
+            if (recoveryTimer <= 0f) {
+                finished = true;
             }
         }
     }
 
-    // NTAR TOLONG GANTI JADI SPRITE
+    private void updatePillar(Pillar p, float dt) {
 
-    // penanda di lantai
-    private void drawWarning(ShapeRenderer shape, Pillar p) {
-        float t = p.progress;
-        shape.setColor(0.35f + 0.65f * t, 0.30f + 0.55f * t, 0.05f, 1f);
-        shape.rect(p.centerX - PILLAR_WIDTH / 2f, FLOOR_Y, PILLAR_WIDTH, 6f);
+        if (p.phase == Phase.DONE) return;
+
+        p.timer -= dt;
+
+        switch (p.phase) {
+
+            case WAITING:
+
+                if (p.timer <= 0f) {
+                    enter(p, Phase.WARNING, warnTime);
+                }
+
+                break;
+
+            case WARNING:
+
+                p.animationTime += dt;
+
+                p.progress = MathUtils.clamp(
+                    1f - p.timer / warnTime,
+                    0f,
+                    1f
+                );
+
+                if (p.timer <= 0f) {
+                    enter(p, Phase.RISING, RISE_TIME);
+                }
+
+                break;
+
+            case RISING:
+
+                p.animationTime += dt;
+
+                p.progress = MathUtils.clamp(
+                    1f - p.timer / RISE_TIME,
+                    0f,
+                    1f
+                );
+
+                float easedProgress =
+                    1f - (1f - p.progress) * (1f - p.progress);
+
+                p.height = PILLAR_HEIGHT * easedProgress;
+
+                checkHit(p);
+
+                if (p.timer <= 0f) {
+
+                    p.height = PILLAR_HEIGHT;
+
+                    enter(p, Phase.HOLDING, holdTime);
+                }
+
+                break;
+
+            case HOLDING:
+
+                p.height = PILLAR_HEIGHT;
+
+                checkHit(p);
+
+                break;
+
+            case RETRACTING:
+
+                p.animationTime += dt;
+
+                p.progress = MathUtils.clamp(
+                    1f - p.timer / RETRACT_TIME,
+                    0f,
+                    1f
+                );
+
+                p.height =
+                    PILLAR_HEIGHT * (1f - p.progress);
+
+                if (p.timer <= 0f) {
+
+                    p.phase = Phase.DONE;
+                    p.height = 0f;
+                }
+
+                break;
+
+            default:
+                break;
+        }
+
+        // Transisi HOLDING dipisahkan agar timer tetap konsisten.
+        if (p.phase == Phase.HOLDING && p.timer <= 0f) {
+            enter(p, Phase.RETRACTING, RETRACT_TIME);
+        }
     }
 
-    // pilar aktif
-    private void drawPillar(ShapeRenderer shape, Pillar p) {
-        shape.setColor(Color.WHITE);
-        shape.rect(p.centerX - PILLAR_WIDTH / 2f, FLOOR_Y, PILLAR_WIDTH, p.height);
+    private void enter(
+        Pillar p,
+        Phase next,
+        float duration
+    ) {
+
+        p.phase = next;
+
+        p.timer = duration;
+
+        p.progress = 0f;
+
+        p.animationTime = 0f;
     }
 
-    // pilar menyusut
-    private void drawRetracting(ShapeRenderer shape, Pillar p) {
-        shape.setColor(Color.GRAY);
-        shape.rect(p.centerX - PILLAR_WIDTH / 2f, FLOOR_Y, PILLAR_WIDTH, p.height);
+    // =====================================================
+    // COLLISION
+    // =====================================================
+
+    private void checkHit(Pillar p) {
+
+        if (p.hasDamagedTarget) return;
+
+        if (target == null || !target.isActive()) return;
+
+        if (hitbox(p).overlaps(target.getBounds())) {
+
+            target.takeDamage(damage);
+
+            p.hasDamagedTarget = true;
+        }
+    }
+
+    private Rectangle hitbox(Pillar p) {
+
+        return new Rectangle(
+            p.centerX - PILLAR_WIDTH / 2f,
+            FLOOR_Y,
+            PILLAR_WIDTH,
+            p.height
+        );
+    }
+
+    // =====================================================
+    // SPRITE RENDERING
+    // =====================================================
+
+    @Override
+    public void render(SpriteBatch batch) {
+
+        if (bossAssets == null) return;
+
+        for (Pillar p : pillars) {
+
+            switch (p.phase) {
+
+                case WARNING:
+
+                    drawAnimation(
+                        batch,
+                        WARNING_ANIMATION,
+                        p
+                    );
+
+                    break;
+
+                case RISING:
+                case HOLDING:
+
+                    drawAnimation(
+                        batch,
+                        ERUPT_ANIMATION,
+                        p
+                    );
+
+                    break;
+
+                case RETRACTING:
+
+                    drawAnimation(
+                        batch,
+                        FADE_ANIMATION,
+                        p
+                    );
+
+                    break;
+
+                default:
+                    break;
+            }
+        }
+    }
+
+    private void drawAnimation(
+        SpriteBatch batch,
+        String animationName,
+        Pillar p
+    ) {
+
+        TextureRegion frame = bossAssets.getFrame(
+            animationName,
+            p.animationTime
+        );
+
+        if (frame == null) return;
+
+        float drawX = p.centerX - DRAW_SIZE / 2f;
+
+        // Rodinal Mukhtar Aulya:
+        // Menyesuaikan anchor sprite dengan baseline frame asli.
+        float drawY = FLOOR_Y - (72f * SPRITE_SCALE);
+
+        batch.draw(
+            frame,
+            drawX,
+            drawY,
+            DRAW_SIZE,
+            DRAW_SIZE
+        );
+    }
+
+    // =====================================================
+    // SHAPERENDERER FALLBACK
+    // =====================================================
+
+    @Override
+    public void render(ShapeRenderer shape) {
+        // Flame Pillars menggunakan SpriteBatch.
     }
 
     @Override
-    public boolean isFinished() { return finished; }
+    public boolean isFinished() {
+        return finished;
+    }
 }

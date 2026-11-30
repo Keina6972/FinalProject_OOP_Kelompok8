@@ -2,10 +2,10 @@ package com.kelompok8.frontend.entities.enemies.states;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
-import com.kelompok8.frontend.entities.enemies.StateEnemy;
 
-// rizki : Diam bentar, habis itu pindah ke state menyerang
+// Diam sebentar, kemudian berpindah ke state menyerang.
 public class IdleState implements EnemyState {
+
     private float timer;
 
     public IdleState(float duration) {
@@ -13,14 +13,23 @@ public class IdleState implements EnemyState {
     }
 
     @Override
-    public void enter(StateEnemy owner) {}
+    public void enter(MiniBossA owner) {
 
-    @Override
-    public void update(StateEnemy owner, float dt) {
-        timer -= dt;
-        if (timer <= 0f) owner.startNextAttack();
+        // Mengembalikan animasi boss ke idle.
+        owner.setAnimation("idle");
     }
 
     @Override
-    public void render(StateEnemy owner, ShapeRenderer shape) {}
+    public void update(MiniBossA owner, float dt) {
+
+        timer -= dt;
+
+        if (timer <= 0f) {
+            owner.startNextAttack();
+        }
+    }
+
+    @Override
+    public void render(MiniBossA owner, ShapeRenderer shape) {
+    }
 }
