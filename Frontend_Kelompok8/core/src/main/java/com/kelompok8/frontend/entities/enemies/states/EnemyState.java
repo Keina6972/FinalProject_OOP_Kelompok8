@@ -12,4 +12,8 @@ public interface EnemyState {
     void enter(StateEnemy owner);              // dipanggil sekali saat masuk state
     void update(StateEnemy owner, float dt);   // dipanggil tiap frame
     void render(StateEnemy owner, ShapeRenderer shape);
+
+    default boolean dealsContactDamage() {
+        return true;
+    }
 }

@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.kelompok8.frontend.entities.Player;
+import com.kelompok8.frontend.entities.enemies.ai.AttackType;
 import com.kelompok8.frontend.entities.enemies.states.EnemyState;
 
 // Base class untuk miniboss yang menggunakan State Pattern + Strategy Pattern
@@ -24,6 +25,15 @@ public abstract class StateEnemy extends Enemy {
 
     public abstract void startIdle();
     public abstract void startNextAttack();
+
+    public void executeAttack(AttackType type) {
+        startNextAttack();
+    }
+
+    @Override
+    public boolean dealsContactDamage() {
+        return state == null || state.dealsContactDamage();
+    }
 
     @Override
     protected void updateBehavior() {
