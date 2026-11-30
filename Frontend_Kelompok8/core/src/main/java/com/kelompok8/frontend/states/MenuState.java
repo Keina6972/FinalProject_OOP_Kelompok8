@@ -2,6 +2,7 @@ package com.kelompok8.frontend.states;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -18,65 +19,178 @@ import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 public class MenuState extends GameState {
+    private static final int OPTION_NAME = 0;
+    private static final int OPTION_PLAY = 1;
+    private static final int OPTION_LEADERBOARD = 2;
+    private static final int OPTION_COUNT = 3;
+    private static final int MAX_NAME_LENGTH = 16;
+
     private final GlyphLayout layout;
+    private final Rectangle nameFieldBounds;
     private final Rectangle playButtonBounds;
     private final Rectangle leaderboardButtonBounds;
-    private int selectedOption = 0; // 0 = PLAY, 1 = LEADERBOARD
+    private final StringBuilder nameBuffer;
+
+    private int selectedOption = OPTION_PLAY;
+    private boolean wasHoveredName = false;
     private boolean wasHoveredPlay = false;
     private boolean wasHoveredLeaderboard = false;
+
+    private boolean editingName = false;
+    private boolean justFinishedEditing = false;
+    private float cursorTimer = 0f;
 
     public MenuState(GameStateManager gsm) {
         super(gsm);
         this.layout = new GlyphLayout();
+        this.nameBuffer = new StringBuilder(gsm.getPlayerName());
+
+        float nameWidth = 380f;
+        float nameHeight = 50f;
+        float nameX = (WorldConfig.WORLD_WIDTH - nameWidth) / 2f;
+        float nameY = WorldConfig.WORLD_HEIGHT * 0.55f;
+        this.nameFieldBounds = new Rectangle(nameX, nameY, nameWidth, nameHeight);
 
         float playWidth = 240f;
-        float playHeight = 60f;
+        float playHeight = 58f;
         float playX = (WorldConfig.WORLD_WIDTH - playWidth) / 2f;
-        float playY = WorldConfig.WORLD_HEIGHT * 0.45f;
+        float playY = WorldConfig.WORLD_HEIGHT * 0.42f;
         this.playButtonBounds = new Rectangle(playX, playY, playWidth, playHeight);
 
         float lbWidth = 260f;
-        float lbHeight = 56f;
+        float lbHeight = 54f;
         float lbX = (WorldConfig.WORLD_WIDTH - lbWidth) / 2f;
-        float lbY = WorldConfig.WORLD_HEIGHT * 0.32f;
+        float lbY = WorldConfig.WORLD_HEIGHT * 0.305f;
         this.leaderboardButtonBounds = new Rectangle(lbX, lbY, lbWidth, lbHeight);
+
+        Gdx.input.setInputProcessor(new InputAdapter() {
+            @Override
+            public boolean keyTyped(char character) {
+                if (!editingName) {
+                    return false;
+                }
+                if (character == '\b') {
+                    if (nameBuffer.length() > 0) {
+                        nameBuffer.deleteCharAt(nameBuffer.length() - 1);
+                        AudioManager.getInstance().play(SoundType.UI_HOVER, 0.5f);
+                    }
+                    return true;
+                }
+                if (character == '\r' || character == '\n') {
+                    finishEditingName(true);
+                    AudioManager.getInstance().play(SoundType.UI_CLICK);
+                    return true;
+                }
+                if (isAllowedNameChar(character) && nameBuffer.length() < MAX_NAME_LENGTH) {
+                    nameBuffer.append(character);
+                    AudioManager.getInstance().play(SoundType.UI_HOVER, 0.5f);
+                }
+                return true;
+            }
+        });
 
         AudioManager.getInstance().playMenuBgm();
     }
 
+    private boolean isAllowedNameChar(char c) {
+        return Character.isLetterOrDigit(c) || c == ' ' || c == '_' || c == '-';
+    }
+
+    private void startEditingName() {
+        editingName = true;
+        cursorTimer = 0f;
+    }
+
+    private void finishEditingName(boolean blockFrameConfirm) {
+        editingName = false;
+        if (blockFrameConfirm) {
+            justFinishedEditing = true;
+        }
+        String cleaned = nameBuffer.toString().trim();
+        if (cleaned.isEmpty()) {
+            cleaned = "Player";
+        }
+        nameBuffer.setLength(0);
+        nameBuffer.append(cleaned);
+        gsm.setPlayerName(cleaned);
+    }
+
     @Override
     public void update(float dt) {
-        Vector2 mouse = gsm.getMouseWorldPos();
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.UP) || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
-            selectedOption = (selectedOption == 0) ? 1 : 0;
-            AudioManager.getInstance().play(SoundType.UI_HOVER);
+        if (justFinishedEditing) {
+            justFinishedEditing = false;
+            return;
         }
 
+        Vector2 mouse = gsm.getMouseWorldPos();
+        boolean hoveredName = nameFieldBounds.contains(mouse.x, mouse.y);
         boolean hoveredPlay = playButtonBounds.contains(mouse.x, mouse.y);
         boolean hoveredLeaderboard = leaderboardButtonBounds.contains(mouse.x, mouse.y);
 
-        if (hoveredPlay && !wasHoveredPlay) {
-            selectedOption = 0;
+        if (editingName) {
+            cursorTimer += dt;
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+                finishEditingName(true);
+                AudioManager.getInstance().play(SoundType.UI_CLICK);
+                return;
+            }
+            if (Gdx.input.justTouched()) {
+                if (hoveredName) {
+                    return;
+                }
+                finishEditingName(false);
+                if (!hoveredPlay && !hoveredLeaderboard) {
+                    AudioManager.getInstance().play(SoundType.UI_CLICK);
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
+            selectedOption = (selectedOption - 1 + OPTION_COUNT) % OPTION_COUNT;
             AudioManager.getInstance().play(SoundType.UI_HOVER);
-        } else if (hoveredLeaderboard && !wasHoveredLeaderboard) {
-            selectedOption = 1;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            selectedOption = (selectedOption + 1) % OPTION_COUNT;
             AudioManager.getInstance().play(SoundType.UI_HOVER);
         }
 
+        if (hoveredName && !wasHoveredName) {
+            selectedOption = OPTION_NAME;
+            AudioManager.getInstance().play(SoundType.UI_HOVER);
+        } else if (hoveredPlay && !wasHoveredPlay) {
+            selectedOption = OPTION_PLAY;
+            AudioManager.getInstance().play(SoundType.UI_HOVER);
+        } else if (hoveredLeaderboard && !wasHoveredLeaderboard) {
+            selectedOption = OPTION_LEADERBOARD;
+            AudioManager.getInstance().play(SoundType.UI_HOVER);
+        }
+
+        wasHoveredName = hoveredName;
         wasHoveredPlay = hoveredPlay;
         wasHoveredLeaderboard = hoveredLeaderboard;
 
-        boolean clicked = (hoveredPlay || hoveredLeaderboard) && Gdx.input.justTouched();
+        boolean clicked = (hoveredName || hoveredPlay || hoveredLeaderboard) && Gdx.input.justTouched();
         boolean confirmed = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
             || Gdx.input.isKeyJustPressed(Input.Keys.Z);
 
         if (clicked || confirmed) {
+            if (clicked) {
+                if (hoveredName) selectedOption = OPTION_NAME;
+                else if (hoveredPlay) selectedOption = OPTION_PLAY;
+                else if (hoveredLeaderboard) selectedOption = OPTION_LEADERBOARD;
+            }
+
             AudioManager.getInstance().play(SoundType.UI_CLICK);
-            if (selectedOption == 0) {
+            if (selectedOption == OPTION_NAME) {
+                startEditingName();
+            } else if (selectedOption == OPTION_PLAY) {
+                gsm.setPlayerName(nameBuffer.toString());
                 AudioManager.getInstance().stopBgm();
                 gsm.setState(new PlayState(gsm));
             } else {
+                gsm.setPlayerName(nameBuffer.toString());
                 gsm.setState(new LeaderboardState(gsm));
             }
         }
@@ -91,9 +205,11 @@ public class MenuState extends GameState {
 
         if (ui.btnNormalPatch == null) {
             shape.begin(ShapeRenderer.ShapeType.Filled);
-            shape.setColor(selectedOption == 0 ? Color.GOLD : Color.ROYAL);
+            shape.setColor((editingName || selectedOption == OPTION_NAME) ? Color.GOLD : Color.DARK_GRAY);
+            shape.rect(nameFieldBounds.x, nameFieldBounds.y, nameFieldBounds.width, nameFieldBounds.height);
+            shape.setColor(selectedOption == OPTION_PLAY ? Color.GOLD : Color.ROYAL);
             shape.rect(playButtonBounds.x, playButtonBounds.y, playButtonBounds.width, playButtonBounds.height);
-            shape.setColor(selectedOption == 1 ? Color.GOLD : Color.ROYAL);
+            shape.setColor(selectedOption == OPTION_LEADERBOARD ? Color.GOLD : Color.ROYAL);
             shape.rect(leaderboardButtonBounds.x, leaderboardButtonBounds.y, leaderboardButtonBounds.width, leaderboardButtonBounds.height);
             shape.end();
         }
@@ -109,14 +225,32 @@ public class MenuState extends GameState {
         String title = "LAST PENANCE";
         layout.setText(titleFont, title);
         titleFont.setColor(Color.WHITE);
-        titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.72f);
+        titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.77f);
 
-        // 2. Tombol PLAY & LEADERBOARD dengan NinePatch
-        drawMenuButton(batch, fonts.buttonFont, ui, "PLAY", playButtonBounds, selectedOption == 0);
-        drawMenuButton(batch, fonts.buttonFont, ui, "LEADERBOARD", leaderboardButtonBounds, selectedOption == 1);
+        // 2. Kotak Input Nama Player
+        boolean nameHighlighted = editingName || selectedOption == OPTION_NAME;
+        String cursor = (editingName && ((int) (cursorTimer * 2.2f) % 2 == 0)) ? "|" : "";
+        String nameDisplay = "NAME: " + nameBuffer + cursor;
+        drawMenuButton(batch, fonts.bodyFont, ui, nameDisplay, nameFieldBounds, nameHighlighted);
 
-        // 3. Panduan Kontrol dengan Ikon Keycap
-        drawControlsBar(batch, fonts.smallFont, ui, screenW, screenH * 0.16f);
+        if (editingName) {
+            String editHint = "Type name, press Enter";
+            layout.setText(fonts.smallFont, editHint);
+            fonts.smallFont.setColor(Color.GOLD);
+            fonts.smallFont.draw(
+                batch,
+                editHint,
+                (screenW - layout.width) / 2f,
+                nameFieldBounds.y + nameFieldBounds.height + 22f
+            );
+        }
+
+        // 3. Tombol PLAY & LEADERBOARD dengan NinePatch
+        drawMenuButton(batch, fonts.buttonFont, ui, "PLAY", playButtonBounds, selectedOption == OPTION_PLAY);
+        drawMenuButton(batch, fonts.buttonFont, ui, "LEADERBOARD", leaderboardButtonBounds, selectedOption == OPTION_LEADERBOARD);
+
+        // 4. Panduan Kontrol dengan Ikon Keycap
+        drawControlsBar(batch, fonts.smallFont, ui, screenW, screenH * 0.15f);
 
         batch.end();
     }
@@ -198,5 +332,9 @@ public class MenuState extends GameState {
 
     @Override
     public void dispose() {
+        if (editingName) {
+            finishEditingName(false);
+        }
+        Gdx.input.setInputProcessor(null);
     }
 }

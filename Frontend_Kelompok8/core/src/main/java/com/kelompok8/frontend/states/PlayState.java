@@ -38,7 +38,13 @@ public class PlayState extends GameState {
     private boolean scoreSubmitted = false;
 
     public PlayState(GameStateManager gsm) {
-        this(gsm, new PlayerStats());
+        this(gsm, createInitialStats(gsm));
+    }
+
+    private static PlayerStats createInitialStats(GameStateManager gsm) {
+        PlayerStats stats = new PlayerStats();
+        stats.setPlayerName(gsm.getPlayerName());
+        return stats;
     }
 
     public PlayState(GameStateManager gsm, PlayerStats playerStats) {
@@ -62,8 +68,9 @@ public class PlayState extends GameState {
 
     @Override
     public void update(float dt) {
-        // 1. Cek State Mati Player (HP <= 0)
+        // 1. Cek State Mati Player (HP <= 0) -> Submit Skor 1x & Pindah ke GameOver
         if (player.isDead()) {
+            submitScoreOnGameOver();
             gsm.setState(new GameOverState(gsm));
             return;
         }
@@ -111,14 +118,13 @@ public class PlayState extends GameState {
         // Rizki : biar projectile musuh bergerak dan mengecek collision ke player
         projectiles.update(player);
 
-        // 2. Cek Jika Boss / Semua Enemy Mati -> Submit Skor & Pindah ke Tampilan Pilih 3 Kartu
+        // 2. Cek Jika Boss / Semua Enemy Mati -> Pindah ke Tampilan Pilih 3 Kartu
         if (allEnemiesDefeated) {
-            submitScoreOnClear();
             gsm.setState(new CardSelectState(gsm, playerStats));
         }
     }
 
-    private void submitScoreOnClear() {
+    private void submitScoreOnGameOver() {
         if (scoreSubmitted) {
             return;
         }
@@ -126,7 +132,7 @@ public class PlayState extends GameState {
         gsm.getScoreboard().submitScore(
             playerStats.getPlayerName(),
             playerStats.getElapsedTime(),
-            player.getHp(),
+            Math.max(0f, player.getHp()),
             saved -> System.out.println("[SCORE] Saved"),
             err -> System.out.println("[SCORE] " + err)
         );

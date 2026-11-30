@@ -11,8 +11,8 @@ import java.util.UUID;
 
 @Repository
 public interface ScoreRepository extends JpaRepository<Score, UUID> {
-    List<Score> findAllByOrderByCompletionTimeAscRemainingHpDesc();
+    List<Score> findAllByOrderByCompletionTimeDescRemainingHpDesc();
 
-    @Query("SELECT s FROM Score s ORDER BY s.completionTime ASC, s.remainingHp DESC")
+    @Query("SELECT s FROM Score s ORDER BY s.completionTime DESC, s.remainingHp DESC")
     List<Score> findTopScores(Pageable pageable);
 }

@@ -18,6 +18,7 @@ public class GameStateManager {
     private final Viewport viewport;
     private final Vector2 mouseWorldPos = new Vector2();
     private final ScoreboardFacade scoreboard;
+    private String playerName = "Player";
 
     public GameStateManager() {
         this.states = new Stack<>();
@@ -29,6 +30,14 @@ public class GameStateManager {
 
     public ScoreboardFacade getScoreboard() {
         return scoreboard;
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public void setPlayerName(String playerName) {
+        this.playerName = (playerName == null || playerName.trim().isEmpty()) ? "Player" : playerName.trim();
     }
 
     public void push(GameState state) {
