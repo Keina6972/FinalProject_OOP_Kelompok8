@@ -3,6 +3,7 @@ package com.kelompok8.backend.service;
 import com.kelompok8.backend.model.Score;
 import com.kelompok8.backend.repository.ScoreRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,6 +33,11 @@ public class ScoreService {
 
     public List<Score> getLeaderboard() {
         return scoreRepository.findAllByOrderByCompletionTimeAscRemainingHpDesc();
+    }
+
+    public List<Score> getLeaderboard(Integer limit) {
+        int safeLimit = (limit == null || limit < 1) ? 10 : Math.min(limit, 100);
+        return scoreRepository.findTopScores(PageRequest.of(0, safeLimit));
     }
 
     public void deleteScore(UUID id) {

@@ -22,6 +22,7 @@ import com.kelompok8.frontend.utils.WorldConfig;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 public class PlayState extends GameState {
     private static final float BOSS_CONTACT_DAMAGE = 10f;
@@ -34,6 +35,7 @@ public class PlayState extends GameState {
     private final Boss boss;
     private final ProjectileManager projectiles;
     private final GlyphLayout layout;
+    private boolean scoreSubmitted = false;
 
     public PlayState(GameStateManager gsm) {
         this(gsm, new PlayerStats());
@@ -64,6 +66,9 @@ public class PlayState extends GameState {
         if (player.isDead()) {
             gsm.setState(new GameOverState(gsm));
             return;
+        }
+        if (player.getHp() > 0f) {
+            playerStats.addElapsedTime(dt);
         }
         player.update();
 
@@ -106,10 +111,27 @@ public class PlayState extends GameState {
         // Rizki : biar projectile musuh bergerak dan mengecek collision ke player
         projectiles.update(player);
 
-        // 2. Cek Jika Boss / Semua Enemy Mati -> Pindah ke Tampilan Pilih 3 Kartu
+        // 2. Cek Jika Boss / Semua Enemy Mati -> Submit Skor & Pindah ke Tampilan Pilih 3 Kartu
         if (allEnemiesDefeated) {
+            submitScoreOnClear();
             gsm.setState(new CardSelectState(gsm, playerStats));
         }
+    }
+
+    private void submitScoreOnClear() {
+        if (scoreSubmitted) {
+            return;
+        }
+        scoreSubmitted = true;
+        playerStats.setLastScoreStatus("Saving score...");
+        PlayerStats statsRef = playerStats;
+        gsm.getScoreboard().submitScore(
+            statsRef.getPlayerName(),
+            statsRef.getElapsedTime(),
+            player.getHp(),
+            saved -> statsRef.setLastScoreStatus("Score saved"),
+            err -> statsRef.setLastScoreStatus(err)
+        );
     }
 
     @Override
@@ -209,6 +231,16 @@ public class PlayState extends GameState {
             badgeX + (badgeW - layout.width) / 2f,
             badgeY + (badgeH + layout.height) / 2f - 1f
         );
+
+        // 3. Timer Run (Live)
+        float timerX = badgeX + badgeW + 24f;
+        font.setColor(Color.LIGHT_GRAY);
+        font.draw(batch, "TIME", timerX, topY);
+
+        String timeText = String.format(Locale.US, "%.1fs", playerStats.getElapsedTime());
+        layout.setText(font, timeText);
+        font.setColor(Color.WHITE);
+        font.draw(batch, timeText, timerX, badgeY + (badgeH + layout.height) / 2f - 1f);
     }
 
     @Override

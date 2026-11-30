@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.kelompok8.frontend.network.ScoreboardFacade;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 import java.util.Stack;
@@ -16,12 +17,18 @@ public class GameStateManager {
     private final OrthographicCamera camera;
     private final Viewport viewport;
     private final Vector2 mouseWorldPos = new Vector2();
+    private final ScoreboardFacade scoreboard;
 
     public GameStateManager() {
         this.states = new Stack<>();
         this.camera = new OrthographicCamera();
         this.viewport = new FitViewport(WorldConfig.WORLD_WIDTH, WorldConfig.WORLD_HEIGHT, camera);
         this.viewport.apply(true);
+        this.scoreboard = new ScoreboardFacade();
+    }
+
+    public ScoreboardFacade getScoreboard() {
+        return scoreboard;
     }
 
     public void push(GameState state) {

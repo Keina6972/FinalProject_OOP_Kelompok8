@@ -8,6 +8,10 @@ public class PlayerStats {
     private float attackSpeedMultiplier = 1.0f;
     private float moveSpeedMultiplier = 1.0f;
 
+    private String playerName = "Player";
+    private float elapsedTime = 0f;
+    private String lastScoreStatus = "";
+
     public void applyCard(BuffCard card) {
         if (card == null) return;
 
@@ -55,5 +59,31 @@ public class PlayerStats {
 
     public float getMoveSpeedMultiplier() {
         return moveSpeedMultiplier;
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    public void setPlayerName(String playerName) {
+        this.playerName = (playerName == null || playerName.trim().isEmpty()) ? "Player" : playerName.trim();
+    }
+
+    public float getElapsedTime() {
+        return elapsedTime;
+    }
+
+    public void addElapsedTime(float dt) {
+        if (dt > 0f) {
+            this.elapsedTime += dt;
+        }
+    }
+
+    public String getLastScoreStatus() {
+        return lastScoreStatus;
+    }
+
+    public void setLastScoreStatus(String lastScoreStatus) {
+        this.lastScoreStatus = lastScoreStatus == null ? "" : lastScoreStatus;
     }
 }

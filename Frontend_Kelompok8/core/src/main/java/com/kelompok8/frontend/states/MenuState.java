@@ -20,17 +20,26 @@ import com.kelompok8.frontend.utils.WorldConfig;
 public class MenuState extends GameState {
     private final GlyphLayout layout;
     private final Rectangle playButtonBounds;
-    private boolean isHovered = false;
+    private final Rectangle leaderboardButtonBounds;
+    private int selectedOption = 0; // 0 = PLAY, 1 = LEADERBOARD
+    private boolean wasHoveredPlay = false;
+    private boolean wasHoveredLeaderboard = false;
 
     public MenuState(GameStateManager gsm) {
         super(gsm);
         this.layout = new GlyphLayout();
 
-        float btnWidth = 240f;
-        float btnHeight = 64f;
-        float btnX = (WorldConfig.WORLD_WIDTH - btnWidth) / 2f;
-        float btnY = (WorldConfig.WORLD_HEIGHT - btnHeight) / 2f - 15f;
-        this.playButtonBounds = new Rectangle(btnX, btnY, btnWidth, btnHeight);
+        float playWidth = 240f;
+        float playHeight = 60f;
+        float playX = (WorldConfig.WORLD_WIDTH - playWidth) / 2f;
+        float playY = WorldConfig.WORLD_HEIGHT * 0.45f;
+        this.playButtonBounds = new Rectangle(playX, playY, playWidth, playHeight);
+
+        float lbWidth = 260f;
+        float lbHeight = 56f;
+        float lbX = (WorldConfig.WORLD_WIDTH - lbWidth) / 2f;
+        float lbY = WorldConfig.WORLD_HEIGHT * 0.32f;
+        this.leaderboardButtonBounds = new Rectangle(lbX, lbY, lbWidth, lbHeight);
 
         AudioManager.getInstance().playMenuBgm();
     }
@@ -39,20 +48,37 @@ public class MenuState extends GameState {
     public void update(float dt) {
         Vector2 mouse = gsm.getMouseWorldPos();
 
-        boolean currentlyHovered = playButtonBounds.contains(mouse.x, mouse.y);
-        if (currentlyHovered && !isHovered) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.UP) || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            selectedOption = (selectedOption == 0) ? 1 : 0;
             AudioManager.getInstance().play(SoundType.UI_HOVER);
         }
-        isHovered = currentlyHovered;
 
-        boolean clickedPlay = isHovered && Gdx.input.justTouched();
-        boolean pressedStart = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
+        boolean hoveredPlay = playButtonBounds.contains(mouse.x, mouse.y);
+        boolean hoveredLeaderboard = leaderboardButtonBounds.contains(mouse.x, mouse.y);
+
+        if (hoveredPlay && !wasHoveredPlay) {
+            selectedOption = 0;
+            AudioManager.getInstance().play(SoundType.UI_HOVER);
+        } else if (hoveredLeaderboard && !wasHoveredLeaderboard) {
+            selectedOption = 1;
+            AudioManager.getInstance().play(SoundType.UI_HOVER);
+        }
+
+        wasHoveredPlay = hoveredPlay;
+        wasHoveredLeaderboard = hoveredLeaderboard;
+
+        boolean clicked = (hoveredPlay || hoveredLeaderboard) && Gdx.input.justTouched();
+        boolean confirmed = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
             || Gdx.input.isKeyJustPressed(Input.Keys.Z);
 
-        if (clickedPlay || pressedStart) {
+        if (clicked || confirmed) {
             AudioManager.getInstance().play(SoundType.UI_CLICK);
-            AudioManager.getInstance().stopBgm();
-            gsm.setState(new PlayState(gsm));
+            if (selectedOption == 0) {
+                AudioManager.getInstance().stopBgm();
+                gsm.setState(new PlayState(gsm));
+            } else {
+                gsm.setState(new LeaderboardState(gsm));
+            }
         }
     }
 
@@ -65,8 +91,10 @@ public class MenuState extends GameState {
 
         if (ui.btnNormalPatch == null) {
             shape.begin(ShapeRenderer.ShapeType.Filled);
-            shape.setColor(isHovered ? Color.GOLD : Color.ROYAL);
+            shape.setColor(selectedOption == 0 ? Color.GOLD : Color.ROYAL);
             shape.rect(playButtonBounds.x, playButtonBounds.y, playButtonBounds.width, playButtonBounds.height);
+            shape.setColor(selectedOption == 1 ? Color.GOLD : Color.ROYAL);
+            shape.rect(leaderboardButtonBounds.x, leaderboardButtonBounds.y, leaderboardButtonBounds.width, leaderboardButtonBounds.height);
             shape.end();
         }
 
@@ -83,33 +111,31 @@ public class MenuState extends GameState {
         titleFont.setColor(Color.WHITE);
         titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.72f);
 
-        // 2. Tombol PLAY dengan NinePatch
-        NinePatch activePatch = isHovered ? ui.btnHoverPatch : ui.btnNormalPatch;
-        if (activePatch != null) {
-            activePatch.draw(
-                batch,
-                playButtonBounds.x,
-                playButtonBounds.y,
-                playButtonBounds.width,
-                playButtonBounds.height
-            );
-        }
-
-        BitmapFont buttonFont = fonts.buttonFont;
-        String playText = "PLAY";
-        layout.setText(buttonFont, playText);
-        buttonFont.setColor(isHovered ? Color.GOLD : Color.WHITE);
-        buttonFont.draw(
-            batch,
-            playText,
-            playButtonBounds.x + (playButtonBounds.width - layout.width) / 2f,
-            playButtonBounds.y + (playButtonBounds.height + layout.height) / 2f - 2f
-        );
+        // 2. Tombol PLAY & LEADERBOARD dengan NinePatch
+        drawMenuButton(batch, fonts.buttonFont, ui, "PLAY", playButtonBounds, selectedOption == 0);
+        drawMenuButton(batch, fonts.buttonFont, ui, "LEADERBOARD", leaderboardButtonBounds, selectedOption == 1);
 
         // 3. Panduan Kontrol dengan Ikon Keycap
         drawControlsBar(batch, fonts.smallFont, ui, screenW, screenH * 0.16f);
 
         batch.end();
+    }
+
+    private void drawMenuButton(SpriteBatch batch, BitmapFont font, UIAssets ui,
+                                String text, Rectangle rect, boolean isSelected) {
+        NinePatch activePatch = isSelected ? ui.btnHoverPatch : ui.btnNormalPatch;
+        if (activePatch != null) {
+            activePatch.draw(batch, rect.x, rect.y, rect.width, rect.height);
+        }
+
+        layout.setText(font, text);
+        font.setColor(isSelected ? Color.GOLD : Color.WHITE);
+        font.draw(
+            batch,
+            text,
+            rect.x + (rect.width - layout.width) / 2f,
+            rect.y + (rect.height + layout.height) / 2f - 2f
+        );
     }
 
     private void drawControlsBar(SpriteBatch batch, BitmapFont font, UIAssets ui, float screenW, float centerY) {
