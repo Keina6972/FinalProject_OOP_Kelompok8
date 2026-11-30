@@ -16,4 +16,8 @@ public interface EnemyState {
     default boolean dealsContactDamage() {
         return true;
     }
+
+    default boolean isOffArena() {
+        return false;
+    }
 }

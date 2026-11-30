@@ -9,4 +9,8 @@ public interface BossAttack {
     void update(float dt);
     boolean isFinished();
     void render(ShapeRenderer shape); //range serangan
+
+    default boolean isOffArena() {
+        return false;
+    }
 }

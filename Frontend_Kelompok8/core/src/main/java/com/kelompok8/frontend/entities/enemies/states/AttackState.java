@@ -25,6 +25,11 @@ public class AttackState implements EnemyState {
     }
 
     @Override
+    public boolean isOffArena() {
+        return attack != null && attack.isOffArena();
+    }
+
+    @Override
     public void render(StateEnemy owner, ShapeRenderer shape) {
         attack.render(shape);
     }

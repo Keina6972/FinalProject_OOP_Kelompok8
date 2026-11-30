@@ -8,6 +8,7 @@ import com.kelompok8.frontend.entities.enemies.ai.AttackSelector;
 import com.kelompok8.frontend.entities.enemies.ai.AttackType;
 import com.kelompok8.frontend.entities.enemies.ai.MeleeActionPlanner;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
+import com.kelompok8.frontend.entities.enemies.attacks.OmniSlashBarrageAttack;
 import com.kelompok8.frontend.entities.enemies.attacks.SlamAttack;
 import com.kelompok8.frontend.entities.enemies.attacks.SlashAttack;
 import com.kelompok8.frontend.entities.enemies.movements.MeleeMovementPlanner;
@@ -24,6 +25,7 @@ import java.util.Map;
 public class MiniBossB extends StateEnemy {
     private static final float FIRST_PAUSE = 0.8f;
     private static final float COOLDOWN = 1.0f;
+    private static final float DESPERATION_HP_RATIO = 0.20f;
 
     private final Map<AttackType, BossAttack> attacks = new EnumMap<>(AttackType.class);
     private final AttackSelector selector = new AttackSelector();
@@ -32,14 +34,30 @@ public class MiniBossB extends StateEnemy {
     private AttackType currentAttack;
     private AttackType lastAttack;
     private MovementType lastMovement;
+    private boolean desperationTriggered = false;
 
     public MiniBossB(String name, float x, float y, Player target) {
         super(name, x, y, 60, 120, 500f, new Color(0.75f, 0.1f, 0.25f, 1f), target);
 
         addAttack(AttackType.SLASH, new SlashAttack(0.45f, 0.30f, 0.40f, 125f, 115f, 20f));
         addAttack(AttackType.SLAM, new SlamAttack(0.45f, 120f, 1050f, 720f, 50f, 0.55f, 25f));
+        addAttack(AttackType.OMNI_BARRAGE, new OmniSlashBarrageAttack());
 
         changeState(new IdleState(FIRST_PAUSE));
+    }
+
+    @Override
+    public boolean takeDamage(float damage) {
+        if (!active || isOffArena()) return false;
+
+        boolean defeated = super.takeDamage(damage);
+
+        if (!defeated && !desperationTriggered && getHpRatio() <= DESPERATION_HP_RATIO) {
+            desperationTriggered = true;
+            executeAttack(AttackType.OMNI_BARRAGE);
+        }
+
+        return defeated;
     }
 
     @Override

@@ -69,6 +69,10 @@ public abstract class Enemy extends Entity {
         return true;
     }
 
+    public boolean isOffArena() {
+        return false;
+    }
+
     public void setX(float x) {
         this.x = Math.max(0f, Math.min(x, Gdx.graphics.getWidth() - width));
     }

@@ -36,6 +36,11 @@ public abstract class StateEnemy extends Enemy {
     }
 
     @Override
+    public boolean isOffArena() {
+        return state != null && state.isOffArena();
+    }
+
+    @Override
     protected void updateBehavior() {
         facingRight = target.getCenterX() >= getCenterX();
         state.update(this, Gdx.graphics.getDeltaTime());

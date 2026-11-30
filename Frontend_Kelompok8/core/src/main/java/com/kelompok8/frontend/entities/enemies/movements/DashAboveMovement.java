@@ -12,9 +12,9 @@ import com.kelompok8.frontend.utils.WorldConfig;
 public class DashAboveMovement implements BossMovement {
     private enum Phase { WINDUP, DASH, BRAKE, DONE }
 
-    private static final float INITIAL_SLAM_CHANCE = 0.30f; // Peluang slam pada dash pertama (30%)
-    private static final float CHANCE_INCREMENT = 0.10f;    // Tambahan peluang tiap gagal (+10%)
-    private static final float AIR_HEIGHT_OFFSET = 145f;    // Ketinggian di atas kepala player
+    private static final float INITIAL_SLAM_CHANCE = 0.30f;
+    private static final float CHANCE_INCREMENT = 0.10f;
+    private static final float AIR_HEIGHT_OFFSET = 145f;
 
     private static final Color WINDUP_COLOR = new Color(0.55f, 0.08f, 0.16f, 1f);
     private static final Color TRAIL_COLOR = new Color(0.85f, 0.15f, 0.30f, 1f);
@@ -58,7 +58,6 @@ public class DashAboveMovement implements BossMovement {
         float maxX = Math.max(0f, screenW - owner.getWidth());
         float maxY = Math.max(WorldConfig.GROUND_Y + 130f, screenH - owner.getHeight() - 20f);
 
-        // Target posisi tepat di atas posisi player saat ini
         destX = MathUtils.clamp(target.getCenterX() - owner.getWidth() / 2f, 0f, maxX);
         float desiredY = Math.max(WorldConfig.GROUND_Y + 170f, target.getY() + target.getHeight() + AIR_HEIGHT_OFFSET);
         destY = MathUtils.clamp(desiredY, WorldConfig.GROUND_Y + 130f, maxY);
@@ -108,14 +107,12 @@ public class DashAboveMovement implements BossMovement {
     }
 
     private void onDashArrived() {
-        // Cek peluang slam (30% -> 40% -> 50% -> ... -> 100%)
         if (MathUtils.random() < slamChance) {
             followUpAttack = AttackType.SLAM;
             phase = Phase.DONE;
             return;
         }
 
-        // Gagal trigger -> naikkan peluang +10%, jeda sebentar, lalu dash ke atas player lagi
         slamChance = Math.min(1.0f, slamChance + CHANCE_INCREMENT);
         phase = Phase.BRAKE;
         timer = brakeTime;
