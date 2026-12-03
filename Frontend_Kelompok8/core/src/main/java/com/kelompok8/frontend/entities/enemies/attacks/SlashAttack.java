@@ -1,14 +1,15 @@
 package com.kelompok8.frontend.entities.enemies.attacks;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
+import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
 
-//i still dont know how big is the hitbox since there's no sprite yet
-//i'll leave these comments to adjust it later
 public class SlashAttack implements BossAttack {
     private enum Phase { WINDUP, ACTIVE, RECOVERY, DONE }
 
@@ -24,6 +25,9 @@ public class SlashAttack implements BossAttack {
     private Enemy owner;
     private Player target;
     private final Rectangle hitbox = new Rectangle(); // Area tebasan di depan boss
+
+    private Boss2Assets assets;
+    private boolean hasSprite = false;
 
     public SlashAttack(float windupTime, float activeTime, float recoveryTime, float reach, float hitHeight, float damage) {
         this.windupTime = windupTime;
@@ -85,7 +89,52 @@ public class SlashAttack implements BossAttack {
     }
 
     @Override
+    public void setAssets(Boss2Assets assets) {
+        this.assets = assets;
+        this.hasSprite = assets != null && assets.getRegion("slash_fx") != null;
+    }
+
+    public boolean isFacingRight() {
+        return facingRight;
+    }
+
+    @Override
+    public String getAnimationKey() {
+        switch (phase) {
+            case WINDUP: return "slash_windup";
+            case ACTIVE: return "slash_active";
+            case RECOVERY: return "slash_recovery";
+            default: return null;
+        }
+    }
+
+    @Override
+    public float getAnimationTime() {
+        switch (phase) {
+            case WINDUP: return Math.max(0f, windupTime - timer);
+            case ACTIVE: return Math.max(0f, activeTime - timer);
+            case RECOVERY: return Math.max(0f, recoveryTime - timer);
+            default: return 0f;
+        }
+    }
+
+    @Override
+    public void render(SpriteBatch batch) {
+        if (phase != Phase.ACTIVE || assets == null) return;
+
+        float elapsed = Math.max(0f, activeTime - timer);
+        TextureRegion fx = assets.getFrame("slash_fx", elapsed);
+        if (fx != null) {
+            float drawX = facingRight ? hitbox.x : hitbox.x + hitbox.width;
+            float drawW = facingRight ? hitbox.width : -hitbox.width;
+            batch.draw(fx, drawX, hitbox.y, drawW, hitbox.height);
+        }
+    }
+
+    @Override
     public void render(ShapeRenderer shape) {
+        if (hasSprite) return;
+
         if (phase == Phase.WINDUP) {
             shape.setColor(WARNING);
             shape.rect(hitbox.x, hitbox.y, hitbox.width, hitbox.height);

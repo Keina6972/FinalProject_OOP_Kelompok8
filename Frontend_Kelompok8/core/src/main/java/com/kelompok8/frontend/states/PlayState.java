@@ -105,7 +105,10 @@ public class PlayState extends GameState {
         // STAGE 1: MINIBOSS A
         // ==============================================
 
-        if (stage == 1) {
+
+        // ijin tuker urutan bentar, pengen tes MiniBossB -Baygonz
+        // ini komen jaga2 kalo misal gw lupa balikin lagi :v
+        if (stage == 2) {
 
             this.enemies.add(
                 new MiniBossA(
@@ -123,7 +126,7 @@ public class PlayState extends GameState {
         // STAGE 2: MINIBOSS B
         // ==============================================
 
-        else if (stage == 2) {
+        else if (stage == 1) {
 
             this.enemies.add(
                 new MiniBossB(

@@ -6,6 +6,7 @@ import com.badlogic.gdx.utils.Disposable;
 
 import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.entities.enemies.Boss1Assets;
+import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.PlayerAssets;
 import com.kelompok8.frontend.ui.UIAssets;
@@ -28,6 +29,7 @@ public final class GameAssetManager implements Disposable {
     private final AudioManager audioManager;
 
     private Boss1Assets boss1Assets;
+    private Boss2Assets boss2Assets;
 
     private final Map<String, Texture> textures = new HashMap<>();
 
@@ -90,6 +92,7 @@ public final class GameAssetManager implements Disposable {
         // Memuat seluruh asset Boss 1.
         // Asset langsung dimuat melalui constructor Boss1Assets.
         boss1Assets = new Boss1Assets();
+        boss2Assets = new Boss2Assets();
 
 
         loaded = true;
@@ -167,6 +170,9 @@ public final class GameAssetManager implements Disposable {
     public Boss1Assets getBoss1Assets() {
         return boss1Assets;
     }
+    public Boss2Assets getBoss2Assets() {
+        return boss2Assets;
+    }
 
     public boolean isLoaded() {
         return loaded;
@@ -193,6 +199,11 @@ public final class GameAssetManager implements Disposable {
             boss1Assets.dispose();
 
             boss1Assets = null;
+        }
+
+        if (boss2Assets != null) {
+            boss2Assets.dispose();
+            boss2Assets = null;
         }
 
 

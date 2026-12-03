@@ -1,0 +1,125 @@
+package com.kelompok8.frontend.entities.enemies;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Disposable;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class Boss2Assets implements Disposable {
+
+    private static final String SHEET_PATH = "Bos 2/boss2.png";
+    private static final int CELL_WIDTH = 266;
+    private static final int CELL_HEIGHT = 175;
+
+    private Texture sheet;
+    private final Map<String, Animation<TextureRegion>> animations = new HashMap<>();
+    private final Map<String, TextureRegion> firstFrames = new HashMap<>();
+
+    public Boss2Assets() {
+        loadAll();
+    }
+
+    public void loadAll() {
+        if (!animations.isEmpty()) return;
+
+        if (!Gdx.files.internal(SHEET_PATH).exists()) {
+            Gdx.app.error("Boss2Assets", "Spritesheet not found: " + SHEET_PATH);
+            return;
+        }
+
+        sheet = new Texture(Gdx.files.internal(SHEET_PATH));
+        sheet.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
+        TextureRegion[][] grid = TextureRegion.split(sheet, CELL_WIDTH, CELL_HEIGHT);
+        if (grid.length < 6 || grid[0].length < 13) {
+            Gdx.app.error("Boss2Assets", "Ukuran grid boss2.png tidak sesuai (harus 6x13 sel 266x175).");
+            return;
+        }
+
+        register(grid, "idle", 4, 0, 6, 10f, true);
+        register(grid, "walk", 4, 6, 7, 10f, true);
+
+        register(grid, "dash_above_windup", 3, 0, 3, 18f, false);
+        register(grid, "dash_above", 3, 3, 4, 16f, true);
+        register(grid, "dash_above_brake", 3, 7, 4, 18f, false);
+
+        register(grid, "omni_windup", 3, 0, 3, 16f, false);
+        register(grid, "omni_dash", 3, 3, 4, 18f, true);
+
+        register(grid, "slash_windup", 0, 0, 4, 9f, false);
+        register(grid, "slash_active", 0, 4, 3, 10f, false);
+        register(grid, "slash_recovery", 0, 7, 2, 5f, false);
+
+        register(grid, "slam_windup", 1, 0, 3, 7f, false);
+        register(grid, "slam_fall", 1, 3, 1, 10f, true);
+        register(grid, "slam_recovery", 1, 4, 2, 8f, false);
+
+        register(grid, "bounce_windup", 2, 0, 5, 14f, false);
+        register(grid, "bounce_ball", 2, 5, 3, 14f, true);
+
+        register(grid, "slash_fx", 5, 0, 8, 26f, false);
+        register(grid, "omni_slash_fx", 5, 0, 8, 55f, false);
+
+        TextureRegion spikeCell = grid[1][6];
+        TextureRegion shockwaveSpike = new TextureRegion(spikeCell, 78, 55, 110, 115);
+        Animation<TextureRegion> shockwaveAnim = new Animation<>(1f, shockwaveSpike);
+        animations.put("shockwave_block", shockwaveAnim);
+        firstFrames.put("shockwave_block", shockwaveSpike);
+    }
+
+    private void register(
+        TextureRegion[][] grid,
+        String key,
+        int row,
+        int startCol,
+        int count,
+        float fps,
+        boolean loop
+    ) {
+        TextureRegion[] frames = new TextureRegion[count];
+        for (int i = 0; i < count; i++) {
+            frames[i] = new TextureRegion(grid[row][startCol + i]);
+        }
+
+        Animation<TextureRegion> anim = new Animation<>(
+            1f / fps,
+            frames
+        );
+        anim.setPlayMode(loop ? Animation.PlayMode.LOOP : Animation.PlayMode.NORMAL);
+
+        animations.put(key, anim);
+        firstFrames.put(key, frames[0]);
+    }
+
+    public TextureRegion getFrame(String key, float stateTime) {
+        Animation<TextureRegion> anim = animations.get(key);
+        return anim != null ? anim.getKeyFrame(stateTime) : null;
+    }
+
+    public Animation<TextureRegion> getAnimation(String key) {
+        return animations.get(key);
+    }
+
+    public TextureRegion getRegion(String key) {
+        return firstFrames.get(key);
+    }
+
+    public boolean isAnimationFinished(String key, float stateTime) {
+        Animation<TextureRegion> anim = animations.get(key);
+        return anim == null || anim.isAnimationFinished(stateTime);
+    }
+
+    @Override
+    public void dispose() {
+        if (sheet != null) {
+            sheet.dispose();
+            sheet = null;
+        }
+        animations.clear();
+        firstFrames.clear();
+    }
+}

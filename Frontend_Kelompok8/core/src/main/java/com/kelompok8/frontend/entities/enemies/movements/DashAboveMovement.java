@@ -1,8 +1,5 @@
 package com.kelompok8.frontend.entities.enemies.movements;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
@@ -16,9 +13,6 @@ public class DashAboveMovement implements BossMovement {
     private static final float CHANCE_INCREMENT = 0.10f;
     private static final float AIR_HEIGHT_OFFSET = 145f;
 
-    private static final Color WINDUP_COLOR = new Color(0.55f, 0.08f, 0.16f, 1f);
-    private static final Color TRAIL_COLOR = new Color(0.85f, 0.15f, 0.30f, 1f);
-
     private final float windupTime;
     private final float dashTime;
     private final float brakeTime;
@@ -28,6 +22,7 @@ public class DashAboveMovement implements BossMovement {
     private Phase phase = Phase.DONE;
     private float timer;
     private float elapsed;
+    private float phaseTime;
 
     private float slamChance;
     private float startX, startY;
@@ -65,11 +60,13 @@ public class DashAboveMovement implements BossMovement {
         phase = Phase.WINDUP;
         timer = windupTime;
         elapsed = 0f;
+        phaseTime = 0f;
     }
 
     @Override
     public void update(float dt) {
         if (phase == Phase.DONE) return;
+        phaseTime += dt;
 
         switch (phase) {
             case WINDUP:
@@ -77,6 +74,7 @@ public class DashAboveMovement implements BossMovement {
                 if (timer <= 0f) {
                     phase = Phase.DASH;
                     elapsed = 0f;
+                    phaseTime = 0f;
                 }
                 break;
 
@@ -110,36 +108,34 @@ public class DashAboveMovement implements BossMovement {
         if (MathUtils.random() < slamChance) {
             followUpAttack = AttackType.SLAM;
             phase = Phase.DONE;
+            phaseTime = 0f;
             return;
         }
 
         slamChance = Math.min(1.0f, slamChance + CHANCE_INCREMENT);
         phase = Phase.BRAKE;
         timer = brakeTime;
+        phaseTime = 0f;
     }
 
     @Override
-    public void render(ShapeRenderer shape) {
-        if (phase == Phase.DONE || owner == null) return;
-
-        if (phase == Phase.WINDUP) {
-            shape.setColor(WINDUP_COLOR);
-            shape.rect(owner.getX() - 4f, owner.getY() - 4f, owner.getWidth() + 8f, owner.getHeight() + 8f);
-        } else if (phase == Phase.DASH) {
-            shape.setColor(TRAIL_COLOR);
-            shape.rectLine(
-                startX + owner.getWidth() / 2f,
-                startY + owner.getHeight() / 2f,
-                owner.getCenterX(),
-                owner.getCenterY(),
-                18f
-            );
+    public String getAnimationKey() {
+        switch (phase) {
+            case WINDUP: return "dash_above_windup";
+            case DASH: return "dash_above";
+            case BRAKE: return "dash_above_brake";
+            default: return null;
         }
     }
 
     @Override
+    public float getAnimationTime() {
+        return phaseTime;
+    }
+
+    @Override
     public boolean dealsContactDamage() {
-        return phase == Phase.DONE; // Contact damage nonaktif selama dash ke atas player
+        return phase == Phase.DONE;
     }
 
     @Override

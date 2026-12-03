@@ -2,9 +2,12 @@ package com.kelompok8.frontend.entities.enemies.attacks;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 import com.kelompok8.frontend.entities.Player;
+import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.utils.WorldConfig;
 
@@ -56,6 +59,9 @@ public class SlamAttack implements BossAttack {
 
     private Enemy owner;
     private Player target;
+
+    private Boss2Assets assets;
+    private boolean hasSprite = false;
 
     public SlamAttack(float windupTime, float hopHeight, float slamSpeed, float waveSpeed, float waveHeight, float recoveryTime, float damage) {
         this.windupTime = windupTime;
@@ -215,8 +221,43 @@ public class SlamAttack implements BossAttack {
     }
 
     @Override
+    public void setAssets(Boss2Assets assets) {
+        this.assets = assets;
+    }
+
+    @Override
+    public String getAnimationKey() {
+        switch (phase) {
+            case WINDUP: return "slam_windup";
+            case SLAM: return "slam_fall";
+            case RECOVERY: return phaseTime < 0.30f ? "slam_recovery" : "idle";
+            default: return null;
+        }
+    }
+
+    @Override
+    public float getAnimationTime() {
+        return phaseTime;
+    }
+
+    @Override
+    public void render(SpriteBatch batch) {
+        if (phase == Phase.DONE || assets == null) return;
+
+        TextureRegion blockTex = assets.getRegion("shockwave_block");
+        if (blockTex != null) {
+            for (WaveBlock b : blocks) {
+                if (b.phase != BlockPhase.WAITING && b.phase != BlockPhase.DONE && b.height > 0f) {
+                    batch.draw(blockTex, b.centerX - BLOCK_WIDTH / 2f, WorldConfig.GROUND_Y, BLOCK_WIDTH, b.height);
+                }
+            }
+            hasSprite = true;
+        }
+    }
+
+    @Override
     public void render(ShapeRenderer shape) {
-        if (phase == Phase.DONE) return;
+        if (phase == Phase.DONE || hasSprite) return;
 
         if (phase == Phase.WINDUP) {
             shape.setColor(WARNING_COLOR);

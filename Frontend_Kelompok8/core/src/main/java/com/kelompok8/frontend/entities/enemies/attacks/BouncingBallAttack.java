@@ -1,10 +1,13 @@
 package com.kelompok8.frontend.entities.enemies.attacks;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.kelompok8.frontend.entities.Player;
+import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.utils.WorldConfig;
 
@@ -32,6 +35,10 @@ public class BouncingBallAttack implements BossAttack {
     private static final float RISE_TIME = 0.08f;
     private static final float HOLD_TIME = 0.06f;
     private static final float RETRACT_TIME = 0.15f;
+    private float bounceElapsed;
+
+    private Boss2Assets assets;
+    private boolean hasSprite = false;
 
     private static class WaveBlock {
         final float centerX;
@@ -65,6 +72,7 @@ public class BouncingBallAttack implements BossAttack {
     public void start(Enemy owner, Player target) {
         this.owner = owner;
         this.target = target;
+        this.bounceElapsed = 0f;
         this.waves.clear();
 
         if (owner.getY() < WorldConfig.GROUND_Y) {
@@ -100,6 +108,7 @@ public class BouncingBallAttack implements BossAttack {
             return;
         }
 
+        bounceElapsed += dt;
         vy += GRAVITY * dt;
 
         float nextX = owner.getX() + vx * dt;
@@ -216,8 +225,47 @@ public class BouncingBallAttack implements BossAttack {
     }
 
     @Override
+    public void setAssets(Boss2Assets assets) {
+        this.assets = assets;
+    }
+
+    @Override
+    public String getAnimationKey() {
+        switch (phase) {
+            case WINDUP: return "bounce_windup";
+            case BOUNCING: return "bounce_ball";
+            default: return null;
+        }
+    }
+
+    @Override
+    public float getAnimationTime() {
+        if (phase == Phase.WINDUP) {
+            return Math.max(0f, WINDUP_TIME - timer);
+        }
+        return bounceElapsed;
+    }
+
+    @Override
+    public void render(SpriteBatch batch) {
+        if (phase == Phase.DONE || assets == null) return;
+
+        TextureRegion blockTex = assets.getRegion("shockwave_block");
+        if (blockTex != null) {
+            for (Shockwave wave : waves) {
+                for (WaveBlock b : wave.blocks) {
+                    if (b.phase != BlockPhase.WAITING && b.phase != BlockPhase.DONE && b.height > 0f) {
+                        batch.draw(blockTex, b.centerX - BLOCK_WIDTH / 2f, WorldConfig.GROUND_Y, BLOCK_WIDTH, b.height);
+                    }
+                }
+            }
+            hasSprite = true;
+        }
+    }
+
+    @Override
     public void render(ShapeRenderer shape) {
-        if (phase == Phase.DONE) return;
+        if (phase == Phase.DONE || hasSprite) return;
 
         shape.setColor(Color.WHITE);
         for (Shockwave wave : waves) {

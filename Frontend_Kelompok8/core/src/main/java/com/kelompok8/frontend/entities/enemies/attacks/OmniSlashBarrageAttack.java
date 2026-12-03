@@ -1,9 +1,12 @@
 package com.kelompok8.frontend.entities.enemies.attacks;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.kelompok8.frontend.entities.Player;
+import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.utils.GeometryUtils;
 import com.kelompok8.frontend.utils.WorldConfig;
@@ -32,6 +35,9 @@ public class OmniSlashBarrageAttack implements BossAttack {
     private static final Color TELEGRAPH_COLOR = new Color(0.45f, 0.04f, 0.08f, 1f);
     private static final Color SLASH_COLOR = Color.SCARLET;
     private static final Color BOSS_SILHOUETTE_COLOR = new Color(0.75f, 0.10f, 0.25f, 1f);
+
+    private Boss2Assets assets;
+    private boolean hasSprite = false;
 
     private static class SlashLine {
         final float ax, ay;
@@ -224,27 +230,88 @@ public class OmniSlashBarrageAttack implements BossAttack {
     }
 
     @Override
+    public void setAssets(Boss2Assets assets) {
+        this.assets = assets;
+    }
+
+    @Override
+    public String getAnimationKey() {
+        switch (phase) {
+            case WINDUP_OUT: return "omni_windup";
+            case DASH_OUT:
+            case BARRAGE:
+            case DASH_IN: return "omni_dash";
+            default: return null;
+        }
+    }
+
+    @Override
+    public float getAnimationTime() {
+        if (phase == Phase.WINDUP_OUT) {
+            return Math.max(0f, 0.18f - timer);
+        }
+        return elapsed;
+    }
+
+    @Override
+    public void render(SpriteBatch batch) {
+        if (phase == Phase.DONE || assets == null) return;
+
+        if (assets.getRegion("omni_slash_fx") != null) {
+            hasSprite = true;
+        }
+
+        for (SlashLine s : slashes) {
+            if (!s.striking) continue;
+
+            float strikeElapsed = Math.max(0f, STRIKE_TIME - s.timer);
+            TextureRegion slashTex = assets.getFrame("omni_slash_fx", strikeElapsed);
+            if (slashTex != null) {
+                float dx = s.bx - s.ax;
+                float dy = s.by - s.ay;
+                float len = (float) Math.hypot(dx, dy);
+                if (len >= 1f) {
+                    float angleDeg = MathUtils.atan2(dy, dx) * MathUtils.radiansToDegrees;
+                    float progress = 1f - MathUtils.clamp(s.timer / STRIKE_TIME, 0f, 1f);
+                    float thickness = SLASH_THICKNESS * (1f - 0.45f * progress);
+
+                    batch.draw(
+                        slashTex,
+                        s.ax, s.ay - thickness / 2f,
+                        0f, thickness / 2f,
+                        len, thickness,
+                        1f, 1f,
+                        angleDeg
+                    );
+                }
+            }
+        }
+    }
+
+    @Override
     public void render(ShapeRenderer shape) {
         if (phase == Phase.DONE) return;
 
-        if (phase == Phase.WINDUP_OUT) {
-            shape.setColor(Color.RED);
-            shape.rect(owner.getX() - 5f, owner.getY() - 5f, owner.getWidth() + 10f, owner.getHeight() + 10f);
-        } else if (phase == Phase.DASH_OUT || phase == Phase.DASH_IN) {
-            shape.setColor(SLASH_COLOR);
-            shape.rectLine(
-                startX + owner.getWidth() / 2f,
-                startY + owner.getHeight() / 2f,
-                owner.getCenterX(),
-                owner.getCenterY(),
-                20f
-            );
+        if (!hasSprite) {
+            if (phase == Phase.WINDUP_OUT) {
+                shape.setColor(Color.RED);
+                shape.rect(owner.getX() - 5f, owner.getY() - 5f, owner.getWidth() + 10f, owner.getHeight() + 10f);
+            } else if (phase == Phase.DASH_OUT || phase == Phase.DASH_IN) {
+                shape.setColor(SLASH_COLOR);
+                shape.rectLine(
+                    startX + owner.getWidth() / 2f,
+                    startY + owner.getHeight() / 2f,
+                    owner.getCenterX(),
+                    owner.getCenterY(),
+                    20f
+                );
+            }
         }
 
         for (SlashLine s : slashes) {
             if (!s.striking) {
                 drawDashedLine(shape, s);
-            } else {
+            } else if (!hasSprite) {
                 drawStrike(shape, s);
             }
         }

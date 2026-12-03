@@ -1,12 +1,10 @@
 package com.kelompok8.frontend.entities.enemies.states;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-
 import com.kelompok8.frontend.entities.enemies.StateEnemy;
 import com.kelompok8.frontend.entities.enemies.movements.BossMovement;
 
-// Menjalankan satu gerakan (jalan/dash) sampai selesai,
-// lalu melanjutkan ke state berikutnya.
+
 public class MoveState implements EnemyState {
 
     private final BossMovement movement;
@@ -29,7 +27,6 @@ public class MoveState implements EnemyState {
 
         movement.start(owner, owner.getTarget());
 
-        // Menghubungkan jenis movement dengan animasi boss.
         switch (movement.getType()) {
 
             case DASH_FORWARD:
@@ -38,6 +35,10 @@ public class MoveState implements EnemyState {
 
             case DASH_BACKWARD:
                 owner.setAnimation("dash_backward");
+                break;
+
+            case DASH_ABOVE:
+                owner.setAnimation("dash_above");
                 break;
 
             default:
@@ -59,6 +60,11 @@ public class MoveState implements EnemyState {
         movement.update(dt);
 
         if (movement.isFinished()) {
+
+            if (movement.getFollowUpAttack() != null) {
+                owner.executeAttack(movement.getFollowUpAttack());
+                return;
+            }
 
             float remaining = pause - elapsed;
 
