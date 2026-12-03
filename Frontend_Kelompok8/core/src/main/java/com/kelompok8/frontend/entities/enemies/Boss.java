@@ -3,10 +3,12 @@ package com.kelompok8.frontend.entities.enemies;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
 import com.kelompok8.frontend.entities.enemies.attacks.SlashAttack;
 import com.kelompok8.frontend.entities.enemies.attacks.BossProjectileAttack;
+import com.kelompok8.frontend.utils.WorldConfig;
 
 public class Boss extends Enemy {
 
@@ -59,24 +61,77 @@ public class Boss extends Enemy {
     private static final float PHASE_2_MOVE_SPEED = 155f;
     private static final float DASH_SPEED = 520f;
 
+    // Constructor lama tetap dipertahankan untuk kompatibilitas.
     public Boss(String name, float x, float y, Player target) {
-        super(name, x, y, 80, 120, BOSS_MAX_HP, Color.RED);
+
+        this(name, x, y, target, 1);
+
+    }
+
+    // Constructor baru untuk menentukan fase awal Boss.
+    public Boss(
+        String name,
+        float x,
+        float y,
+        Player target,
+        int startingPhase
+    ) {
+
+        super(
+            name,
+            x,
+            y,
+            80,
+            120,
+            BOSS_MAX_HP,
+            Color.RED
+        );
+
+        if (target == null) {
+            throw new IllegalArgumentException(
+                "Target Player tidak boleh null."
+            );
+        }
+
+        if (startingPhase != 1 && startingPhase != 2) {
+            throw new IllegalArgumentException(
+                "Starting phase harus 1 atau 2."
+            );
+        }
+
         this.target = target;
+
+        this.currentPhase = startingPhase;
+
+        this.idleTimer = startingPhase == 1
+            ? PHASE_1_ATTACK_DELAY
+            : PHASE_2_ATTACK_DELAY;
+
+        System.out.println(
+            "[BOSS] Starting Phase " + currentPhase
+        );
     }
 
     @Override
     public void update() {
+
         if (!active) return;
 
         float dt = Gdx.graphics.getDeltaTime();
 
         // Mukhtar: Mengatur transisi Phase Boss
         if (transitioning) {
+
             transitionTimer -= dt;
 
             if (transitionTimer <= 0f) {
+
+                transitionTimer = 0f;
                 transitioning = false;
-                idleTimer = PHASE_2_ATTACK_DELAY;
+
+                idleTimer = currentPhase == 1
+                    ? PHASE_1_ATTACK_DELAY
+                    : PHASE_2_ATTACK_DELAY;
 
                 movementTimer = 0f;
                 attackIndex = 0;
@@ -93,13 +148,16 @@ public class Boss extends Enemy {
 
     @Override
     protected void updateBehavior() {
+
         float dt = Gdx.graphics.getDeltaTime();
 
         //kalo ada serangan berjalan, update ampe selesai lalu kembali ke jeda
         if (current != null) {
+
             current.update(dt);
 
             if (current.isFinished()) {
+
                 current = null;
 
                 idleTimer = currentPhase == 1
@@ -120,6 +178,7 @@ public class Boss extends Enemy {
 
     // Mukhtar: Memilih pola serangan sesuai fase Boss
     private void startNextAttack() {
+
         if (currentPhase == 1) {
 
             if (attackIndex % 2 == 0) {
@@ -138,6 +197,7 @@ public class Boss extends Enemy {
         }
 
         attackIndex++;
+
         current.start(this, target);
     }
 
@@ -150,13 +210,16 @@ public class Boss extends Enemy {
 
             // Mukhtar: Phase 1 bergerak patrol secara horizontal
             if (movementTimer >= 2.5f) {
+
                 movementTimer = 0f;
                 movementDirection *= -1;
             }
 
             x += movementDirection * PHASE_1_MOVE_SPEED * dt;
 
-            y = 100f + (float) Math.sin(movementTimer * 2f) * 12f;
+            y = WorldConfig.GROUND_Y
+                + 100f
+                + (float) Math.sin(movementTimer * 2f) * 12f;
 
         } else {
 
@@ -166,21 +229,31 @@ public class Boss extends Enemy {
 
         // Mukhtar: Membatasi pergerakan Boss di dalam arena
         float minX = 20f;
-        float maxX = Gdx.graphics.getWidth() - width - 20f;
+
+        float maxX =
+            WorldConfig.WORLD_WIDTH - width - 20f;
 
         if (x < minX) {
+
             x = minX;
             movementDirection = 1;
         }
 
         if (x > maxX) {
+
             x = maxX;
             movementDirection = -1;
         }
 
-        if (y < 100f) y = 100f;
-        if (y > Gdx.graphics.getHeight() - height - 30f) {
-            y = Gdx.graphics.getHeight() - height - 30f;
+        if (y < WorldConfig.GROUND_Y) {
+            y = WorldConfig.GROUND_Y;
+        }
+
+        float maxY =
+            WorldConfig.WORLD_HEIGHT - height - 30f;
+
+        if (y > maxY) {
+            y = maxY;
         }
     }
 
@@ -188,6 +261,7 @@ public class Boss extends Enemy {
     private void updatePhase2Movement(float dt) {
 
         if (!dashing) {
+
             dashTimer += dt;
 
             if (dashTimer >= 2.8f) {
@@ -199,10 +273,13 @@ public class Boss extends Enemy {
                 dashStartY = y;
 
                 // Mukhtar: Boss melakukan dash menuju posisi Player
-                float targetX = target.getX() + target.getBounds().width / 2f;
+                float targetX =
+                    target.getX()
+                        + target.getBounds().width / 2f;
 
                 dashTargetX = targetX - width / 2f;
-                dashTargetY = 120f;
+
+                dashTargetY = WorldConfig.GROUND_Y + 20f;
             }
 
             x += movementDirection * PHASE_2_MOVE_SPEED * dt;
@@ -213,7 +290,8 @@ public class Boss extends Enemy {
             float dx = dashTargetX - x;
             float dy = dashTargetY - y;
 
-            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+            float distance =
+                (float) Math.sqrt(dx * dx + dy * dy);
 
             float step = DASH_SPEED * dt;
 
@@ -221,6 +299,7 @@ public class Boss extends Enemy {
 
                 x = dashTargetX;
                 y = dashTargetY;
+
                 dashing = false;
 
             } else {
@@ -235,36 +314,92 @@ public class Boss extends Enemy {
     @Override
     public boolean takeDamage(float damage) {
 
-        if (transitioning || !active) return false;
-
-        boolean defeated = super.takeDamage(damage);
-
-        // Mukhtar: Boss memasuki Phase 2 ketika HP tersisa 50%
-        if (!defeated && currentPhase == 1 && getHpRatio() <= 0.5f) {
-
-            startPhaseTransition();
+        if (transitioning || !active) {
+            return false;
         }
 
-        return defeated;
+        // Mukhtar:
+        // Phase 1 tidak lagi otomatis berpindah ke Phase 2
+        // ketika HP mencapai 50%.
+        //
+        // Dracula Phase 1 harus dikalahkan terlebih dahulu.
+        // Setelah itu Player mendapatkan Card Selection.
+        // Phase 2 dimulai melalui startPhase2().
+
+        return super.takeDamage(damage);
     }
 
     // Mukhtar: Mengatur transisi Phase 1 menuju Phase 2
+    // Dipertahankan sebagai mekanisme transisi manual.
     private void startPhaseTransition() {
 
         currentPhase = 2;
+
         transitioning = true;
 
         transitionTimer = PHASE_TRANSITION_TIME;
 
         current = null;
+
         idleTimer = PHASE_2_ATTACK_DELAY;
 
         dashing = false;
+
         dashTimer = 0f;
+
+        movementTimer = 0f;
 
         attackIndex = 0;
 
-        System.out.println("[BOSS] PHASE 2 ACTIVATED!");
+        System.out.println(
+            "[BOSS] PHASE 2 ACTIVATED!"
+        );
+    }
+
+    // Memulai Phase 2 setelah Card Selection.
+    public void startPhase2() {
+
+        if (currentPhase == 2) {
+            return;
+        }
+
+        // Phase 1 harus benar-benar sudah dikalahkan.
+        if (hp > 0f) {
+
+            System.out.println(
+                "[BOSS] Cannot start Phase 2: Phase 1 still alive."
+            );
+
+            return;
+        }
+
+        currentPhase = 2;
+
+        hp = maxHp;
+
+        active = true;
+
+        current = null;
+
+        transitioning = false;
+
+        transitionTimer = 0f;
+
+        idleTimer = PHASE_2_ATTACK_DELAY;
+
+        movementTimer = 0f;
+
+        dashTimer = 0f;
+
+        dashing = false;
+
+        attackIndex = 0;
+
+        movementDirection = -1;
+
+        System.out.println(
+            "[BOSS] PHASE 2 ACTIVATED!"
+        );
     }
 
     @Override
@@ -283,15 +418,27 @@ public class Boss extends Enemy {
                     : Color.RED
             );
 
-            shape.rect(x - 5f, y - 5f, width + 10f, height + 10f);
+            shape.rect(
+                x - 5f,
+                y - 5f,
+                width + 10f,
+                height + 10f
+            );
 
             return;
         }
 
         // Mukhtar: Warna indikator sesuai Phase Boss
         if (currentPhase == 2) {
+
             shape.setColor(Color.ORANGE);
-            shape.rect(x, y + height + 16f, width, 4f);
+
+            shape.rect(
+                x,
+                y + height + 16f,
+                width,
+                4f
+            );
         }
 
         if (current != null) {
@@ -301,11 +448,18 @@ public class Boss extends Enemy {
 
     @Override
     protected void onDefeated() {
+
         current = null;
+
         transitioning = false;
+
         dashing = false;
 
-        System.out.println("[BOSS] DEFEATED!");
+        dashTimer = 0f;
+
+        System.out.println(
+            "[BOSS] DEFEATED!"
+        );
     }
 
     // Mukhtar: Getter untuk kebutuhan integrasi gameplay
@@ -320,4 +474,13 @@ public class Boss extends Enemy {
     public boolean isDashing() {
         return dashing;
     }
+
+    public boolean isAttacking() {
+        return current != null;
+    }
+
+    public float getTransitionTimer() {
+        return transitionTimer;
+    }
+
 }

@@ -30,6 +30,12 @@ public abstract class Enemy extends Entity {
 
         super(x, y, width, height, 0);
 
+        if (maxHp <= 0f) {
+            throw new IllegalArgumentException(
+                "Maximum HP harus lebih besar dari 0."
+            );
+        }
+
         this.name = name;
         this.maxHp = maxHp;
         this.hp = maxHp;
@@ -52,8 +58,10 @@ public abstract class Enemy extends Entity {
 
         if (!active) return;
 
+        float dt = Gdx.graphics.getDeltaTime();
+
         if (flashTimer > 0f) {
-            flashTimer -= Gdx.graphics.getDeltaTime();
+            flashTimer = Math.max(0f, flashTimer - dt);
         }
 
         updateBehavior();
@@ -66,6 +74,10 @@ public abstract class Enemy extends Entity {
         }
 
         hp -= damage;
+
+        // Memastikan HP tidak pernah bernilai negatif.
+        hp = Math.max(0f, hp);
+
         flashTimer = FLASH_DURATION;
 
         if (hp <= 0f) {
@@ -123,7 +135,14 @@ public abstract class Enemy extends Entity {
     }
 
     public void setX(float x) {
-        this.x = Math.max(0f, Math.min(x, WorldConfig.WORLD_WIDTH - width));
+
+        this.x = Math.max(
+            0f,
+            Math.min(
+                x,
+                WorldConfig.WORLD_WIDTH - width
+            )
+        );
     }
 
     public void setY(float y) {
@@ -131,7 +150,7 @@ public abstract class Enemy extends Entity {
     }
 
     public boolean isAlive() {
-        return hp > 0f;
+        return active && hp > 0f;
     }
 
     public String getName() {
@@ -147,6 +166,15 @@ public abstract class Enemy extends Entity {
     }
 
     public float getHpRatio() {
-        return hp / maxHp;
+
+        if (maxHp <= 0f) {
+            return 0f;
+        }
+
+        return Math.max(
+            0f,
+            Math.min(1f, hp / maxHp)
+        );
     }
+
 }

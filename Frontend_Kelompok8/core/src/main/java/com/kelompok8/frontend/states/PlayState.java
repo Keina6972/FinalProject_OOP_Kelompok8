@@ -16,6 +16,8 @@ import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
 import com.kelompok8.frontend.entities.enemies.MiniBossB;
 import com.kelompok8.frontend.entities.enemies.projectiles.ProjectileManager;
+import com.kelompok8.frontend.entities.enemies.finalboss.FinalBoss;
+import com.kelompok8.frontend.entities.enemies.finalboss.FinalBossAssets;
 import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.CollisionDetector;
 import com.kelompok8.frontend.utils.WorldConfig;
@@ -28,7 +30,7 @@ import java.util.Locale;
 public class PlayState extends GameState {
 
     private static final float BOSS_CONTACT_DAMAGE = 10f;
-    private static final int TOTAL_STAGES = 2;
+    private static final int TOTAL_STAGES = 3;
 
     private final PlayerStats playerStats;
     private final Player player;
@@ -37,47 +39,72 @@ public class PlayState extends GameState {
     private final List<Enemy> enemies;
 
     private final Boss boss;
+    private final FinalBoss finalBoss;
+
     private final ProjectileManager projectiles;
     private final GlyphLayout layout;
 
     private final int stage;
+    private final boolean startPhase2;
 
     private boolean scoreSubmitted = false;
     private boolean transitionStarted = false;
 
-    // ==================================================
+    // ==========================================
     // CONSTRUCTOR
-    // ==================================================
+    // ==========================================
 
     public PlayState(GameStateManager gsm) {
-        this(gsm, createInitialStats(gsm), 1);
+        this(gsm, createInitialStats(gsm), 1, false);
     }
 
     private static PlayerStats createInitialStats(GameStateManager gsm) {
+
         PlayerStats stats = new PlayerStats();
         stats.setPlayerName(gsm.getPlayerName());
+
         return stats;
     }
 
-    // Constructor kompatibilitas.
-    public PlayState(GameStateManager gsm, PlayerStats playerStats) {
-        this(gsm, playerStats, 1);
+    public PlayState(
+        GameStateManager gsm,
+        PlayerStats playerStats
+    ) {
+        this(gsm, playerStats, 1, false);
     }
 
-    // Constructor utama dengan sistem stage.
     public PlayState(
         GameStateManager gsm,
         PlayerStats playerStats,
         int stage
     ) {
+        this(gsm, playerStats, stage, false);
+    }
+
+    // Constructor utama
+    public PlayState(
+        GameStateManager gsm,
+        PlayerStats playerStats,
+        int stage,
+        boolean startPhase2
+    ) {
         super(gsm);
 
         if (stage < 1 || stage > TOTAL_STAGES) {
-            throw new IllegalArgumentException("Stage tidak valid: " + stage);
+            throw new IllegalArgumentException(
+                "Stage tidak valid: " + stage
+            );
+        }
+
+        if (startPhase2 && stage != 3) {
+            throw new IllegalArgumentException(
+                "Phase 2 hanya dapat dimulai pada Stage 3."
+            );
         }
 
         this.playerStats = playerStats;
         this.stage = stage;
+        this.startPhase2 = startPhase2;
 
         this.player = new Player(
             100,
@@ -87,13 +114,17 @@ public class PlayState extends GameState {
 
         this.bullets = new ArrayList<>();
         this.enemies = new ArrayList<>();
+
         this.projectiles = new ProjectileManager();
         this.layout = new GlyphLayout();
 
-        // Boss utama dinonaktifkan.
+        // ==========================================
+        // BOSS LAMA
+        // ==========================================
+
         this.boss = new Boss(
             "Boss",
-            WorldConfig.WORLD_WIDTH - 150,
+            WorldConfig.WORLD_WIDTH - 150f,
             WorldConfig.GROUND_Y,
             player
         );
@@ -101,49 +132,83 @@ public class PlayState extends GameState {
         this.boss.setActive(false);
         this.enemies.add(boss);
 
-        // ==============================================
+        // ==========================================
         // STAGE 1: MINIBOSS A
-        // ==============================================
+        // ==========================================
 
+        if (stage == 1) {
 
-        // ijin tuker urutan bentar, pengen tes MiniBossB -Baygonz
-        // ini komen jaga2 kalo misal gw lupa balikin lagi :v
-        if (stage == 2) {
+            this.finalBoss = null;
 
             this.enemies.add(
                 new MiniBossA(
                     "Miniboss A",
-                    WorldConfig.WORLD_WIDTH - 200,
+                    WorldConfig.WORLD_WIDTH - 200f,
                     WorldConfig.GROUND_Y,
                     player,
                     projectiles
                 )
             );
-
         }
 
-        // ==============================================
+        // ==========================================
         // STAGE 2: MINIBOSS B
-        // ==============================================
+        // ==========================================
 
-        else if (stage == 1) {
+        else if (stage == 2) {
+
+            this.finalBoss = null;
 
             this.enemies.add(
                 new MiniBossB(
                     "Miniboss B",
-                    WorldConfig.WORLD_WIDTH - 200,
+                    WorldConfig.WORLD_WIDTH - 200f,
                     WorldConfig.GROUND_Y,
                     player
                 )
             );
         }
 
-        System.out.println("[STAGE] Memulai Stage " + stage);
+        // ==========================================
+        // STAGE 3: DRACULA FINAL BOSS
+        // ==========================================
+
+        else {
+
+            FinalBossAssets finalBossAssets =
+                GameAssetManager.getInstance().getFinalBossAssets();
+
+            if (finalBossAssets == null) {
+                throw new IllegalStateException(
+                    "FinalBossAssets belum dimuat."
+                );
+            }
+
+            this.finalBoss = new FinalBoss(
+                WorldConfig.WORLD_WIDTH - 300f,
+                350f,
+                player,
+                finalBossAssets,
+                startPhase2
+            );
+
+            this.enemies.add(finalBoss);
+
+            System.out.println(
+                startPhase2
+                    ? "[FINAL BOSS] PHASE 2"
+                    : "[FINAL BOSS] PHASE 1"
+            );
+        }
+
+        System.out.println(
+            "[STAGE] Memulai Stage " + stage
+        );
     }
 
-    // ==================================================
+    // ==========================================
     // UPDATE
-    // ==================================================
+    // ==========================================
 
     @Override
     public void update(float dt) {
@@ -152,35 +217,40 @@ public class PlayState extends GameState {
             return;
         }
 
-        // Cek player mati.
+        // ==========================================
+        // PLAYER DEATH CHECK
+        // ==========================================
+
         if (player.isDead()) {
-
-            submitScoreOnGameOver();
-
-            gsm.setState(new GameOverState(gsm));
-
+            handlePlayerDeath();
             return;
         }
 
-        // Timer permainan.
+        // ==========================================
+        // TIMER
+        // ==========================================
+
         if (player.getHp() > 0f) {
             playerStats.addElapsedTime(dt);
         }
 
         player.update();
 
-        // Player shooting.
+        // ==========================================
+        // PLAYER SHOOTING
+        // ==========================================
+
         player.shoot(bullets);
 
-        // ==============================================
-        // UPDATE PELURU PLAYER
-        // ==============================================
+        // ==========================================
+        // UPDATE PLAYER BULLETS
+        // ==========================================
 
-        Iterator<Bullet> it = bullets.iterator();
+        Iterator<Bullet> bulletIterator = bullets.iterator();
 
-        while (it.hasNext()) {
+        while (bulletIterator.hasNext()) {
 
-            Bullet bullet = it.next();
+            Bullet bullet = bulletIterator.next();
 
             bullet.update();
 
@@ -192,11 +262,18 @@ public class PlayState extends GameState {
                         continue;
                     }
 
-                    if (CollisionDetector.checkCollision(bullet, enemy)) {
+                    if (
+                        CollisionDetector.checkCollision(
+                            bullet,
+                            enemy
+                        )
+                    ) {
 
                         bullet.setActive(false);
 
-                        enemy.takeDamage(bullet.getDamage());
+                        enemy.takeDamage(
+                            bullet.getDamage()
+                        );
 
                         break;
                     }
@@ -204,13 +281,13 @@ public class PlayState extends GameState {
             }
 
             if (!bullet.isActive()) {
-                it.remove();
+                bulletIterator.remove();
             }
         }
 
-        // ==============================================
-        // UPDATE ENEMY
-        // ==============================================
+        // ==========================================
+        // UPDATE ENEMIES
+        // ==========================================
 
         boolean allEnemiesDefeated = true;
 
@@ -220,36 +297,126 @@ public class PlayState extends GameState {
                 continue;
             }
 
-            // Tetap update untuk menyelesaikan animasi death.
             enemy.update();
 
             if (enemy.isActive()) {
 
                 allEnemiesDefeated = false;
 
-                // Contact damage.
+                // CONTACT DAMAGE
                 if (
                     enemy.isAlive() &&
                         enemy.dealsContactDamage() &&
-                        CollisionDetector.checkCollision(player, enemy)
+                        CollisionDetector.checkCollision(
+                            player,
+                            enemy
+                        )
                 ) {
 
-                    player.takeDamage(BOSS_CONTACT_DAMAGE);
+                    player.takeDamage(
+                        BOSS_CONTACT_DAMAGE
+                    );
                 }
             }
         }
 
-        // ==============================================
-        // UPDATE PROJECTILE MUSUH
-        // ==============================================
+        // ==========================================
+        // UPDATE ENEMY PROJECTILES
+        // ==========================================
+
+        /*
+         * Projectile milik MiniBoss menggunakan manager ini.
+         *
+         * Projectile Final Boss TIDAK di-update di sini,
+         * karena FinalBoss sudah memanggil:
+         *
+         * projectileManager.update(target);
+         *
+         * di dalam updateBehavior()-nya.
+         *
+         * Jangan menambahkan:
+         * finalBoss.getProjectileManager().update(player);
+         *
+         * karena akan menyebabkan projectile Final Boss
+         * bergerak dua kali dalam satu frame.
+         */
 
         projectiles.update(player);
 
-        // ==============================================
-        // CEK SEMUA ENEMY KALAH
-        // ==============================================
+        // ==========================================
+        // PLAYER DEATH CHECK AFTER DAMAGE
+        // ==========================================
 
-        if (allEnemiesDefeated && !transitionStarted) {
+        /*
+         * Pengecekan kedua diperlukan karena player bisa mati
+         * setelah terkena contact damage atau projectile.
+         */
+
+        if (player.isDead()) {
+            handlePlayerDeath();
+            return;
+        }
+
+        // ==========================================
+        // FINAL BOSS DEATH TRANSITION
+        // ==========================================
+
+        if (
+            finalBoss != null &&
+                finalBoss.isActive() &&
+                !finalBoss.isAlive() &&
+                finalBoss.isDeathFinished() &&
+                !transitionStarted
+        ) {
+
+            transitionStarted = true;
+
+            clearProjectiles();
+
+            // PHASE 2 DEFEATED -> VICTORY
+            if (startPhase2) {
+
+                System.out.println(
+                    "[FINAL BOSS] PHASE 2 DEFEATED - VICTORY"
+                );
+
+                gsm.setState(
+                    new VictoryState(gsm, playerStats)
+                );
+            }
+
+            // PHASE 1 DEFEATED -> CARD SELECT
+            else {
+
+                System.out.println(
+                    "[FINAL BOSS] PHASE 1 DEFEATED - CARD SELECT"
+                );
+
+                gsm.setState(
+                    new CardSelectState(
+                        gsm,
+                        playerStats,
+                        4
+                    )
+                );
+            }
+
+            return;
+        }
+
+        // ==========================================
+        // NORMAL STAGE TRANSITION
+        // ==========================================
+
+        if (
+            allEnemiesDefeated &&
+                !transitionStarted
+        ) {
+
+            // Stage 3 menggunakan transisi khusus Final Boss.
+            if (stage == 3) {
+                return;
+            }
 
             transitionStarted = true;
 
@@ -257,7 +424,8 @@ public class PlayState extends GameState {
                 "[STAGE] Boss Stage " + stage + " defeated!"
             );
 
-            // Pemain mendapatkan pilihan kartu.
+            clearProjectiles();
+
             gsm.setState(
                 new CardSelectState(
                     gsm,
@@ -268,9 +436,47 @@ public class PlayState extends GameState {
         }
     }
 
-    // ==================================================
+    // ==========================================
+    // HANDLE PLAYER DEATH
+    // ==========================================
+
+    private void handlePlayerDeath() {
+
+        if (transitionStarted) {
+            return;
+        }
+
+        transitionStarted = true;
+
+        submitScoreOnGameOver();
+        clearProjectiles();
+
+        gsm.setState(
+            new GameOverState(gsm)
+        );
+    }
+
+    // ==========================================
+    // CLEAR PROJECTILES
+    // ==========================================
+
+    private void clearProjectiles() {
+
+        // Projectile MiniBoss / Boss lama
+        projectiles.clear();
+
+        // Projectile Final Boss
+        if (finalBoss != null) {
+            finalBoss.getProjectileManager().clear();
+        }
+
+        // Player bullets
+        bullets.clear();
+    }
+
+    // ==========================================
     // SUBMIT SCORE
-    // ==================================================
+    // ==========================================
 
     private void submitScoreOnGameOver() {
 
@@ -289,9 +495,9 @@ public class PlayState extends GameState {
         );
     }
 
-    // ==================================================
+    // ==========================================
     // RENDER
-    // ==================================================
+    // ==========================================
 
     @Override
     public void render(
@@ -299,11 +505,12 @@ public class PlayState extends GameState {
         ShapeRenderer shape
     ) {
 
-        UIAssets ui = GameAssetManager.getInstance().getUIAssets();
+        UIAssets ui =
+            GameAssetManager.getInstance().getUIAssets();
 
-        // ==============================================
-        // BACKGROUND DAN GROUND
-        // ==============================================
+        // ==========================================
+        // BACKGROUND
+        // ==========================================
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
 
@@ -318,9 +525,9 @@ public class PlayState extends GameState {
 
         shape.end();
 
-        // ==============================================
-        // BOSS, PROJECTILE, BULLET, PLAYER
-        // ==============================================
+        // ==========================================
+        // ENTITIES
+        // ==========================================
 
         batch.begin();
 
@@ -330,6 +537,19 @@ public class PlayState extends GameState {
                 enemy.render(batch);
             }
         }
+
+        /*
+         * Projectile manager umum hanya untuk projectile
+         * Boss lama / MiniBoss.
+         *
+         * Projectile Final Boss sudah dirender melalui:
+         * FinalBoss.render(batch).
+         *
+         * Jangan memanggil:
+         * finalBoss.getProjectileManager().render(batch);
+         *
+         * karena akan membuat projectile tampil dua kali.
+         */
 
         projectiles.render(batch);
 
@@ -341,9 +561,9 @@ public class PlayState extends GameState {
 
         batch.end();
 
-        // ==============================================
-        // SHAPERENDERER
-        // ==============================================
+        // ==========================================
+        // SHAPE RENDERER
+        // ==========================================
 
         shape.begin(ShapeRenderer.ShapeType.Filled);
 
@@ -360,14 +580,14 @@ public class PlayState extends GameState {
             enemy.render(shape);
         }
 
-        // ==============================================
-        // FALLBACK HP BAR
-        // ==============================================
+        // ==========================================
+        // PLAYER HP FALLBACK
+        // ==========================================
 
         if (ui.hpFramePatch == null) {
 
             float hpRatio = Math.max(
-                0,
+                0f,
                 player.getHp() / player.getMaxHp()
             );
 
@@ -390,9 +610,9 @@ public class PlayState extends GameState {
             );
         }
 
-        // ==============================================
+        // ==========================================
         // BOSS PHASE INDICATOR
-        // ==============================================
+        // ==========================================
 
         if (boss != null && boss.isActive()) {
 
@@ -410,11 +630,43 @@ public class PlayState extends GameState {
             );
         }
 
+        // ==========================================
+        // FINAL BOSS HP INDICATOR
+        // ==========================================
+
+        if (finalBoss != null && finalBoss.isActive()) {
+
+            float hpRatio = Math.max(
+                0f,
+                finalBoss.getHp() / finalBoss.getMaxHp()
+            );
+
+            shape.setColor(Color.DARK_GRAY);
+
+            shape.rect(
+                WorldConfig.WORLD_WIDTH / 2f - 250f,
+                WorldConfig.WORLD_HEIGHT - 45f,
+                500f,
+                14f
+            );
+
+            shape.setColor(
+                startPhase2 ? Color.ORANGE : Color.PURPLE
+            );
+
+            shape.rect(
+                WorldConfig.WORLD_WIDTH / 2f - 250f,
+                WorldConfig.WORLD_HEIGHT - 45f,
+                500f * hpRatio,
+                14f
+            );
+        }
+
         shape.end();
 
-        // ==============================================
+        // ==========================================
         // HUD
-        // ==============================================
+        // ==========================================
 
         batch.begin();
 
@@ -423,25 +675,26 @@ public class PlayState extends GameState {
         batch.end();
     }
 
-    // ==================================================
+    // ==========================================
     // HUD
-    // ==================================================
+    // ==========================================
 
     private void drawHud(
         SpriteBatch batch,
         UIAssets ui
     ) {
 
-        BitmapFont font = GameAssetManager.getInstance()
-            .getFontManager()
-            .smallFont;
+        BitmapFont font =
+            GameAssetManager.getInstance()
+                .getFontManager()
+                .smallFont;
 
         float startX = 18f;
         float topY = WorldConfig.WORLD_HEIGHT - 14f;
 
-        // ==============================================
-        // HP BAR
-        // ==============================================
+        // ==========================================
+        // PLAYER HP
+        // ==========================================
 
         float hpW = 220f;
         float hpH = 24f;
@@ -465,7 +718,8 @@ public class PlayState extends GameState {
             player.getMaxHp()
         );
 
-        String hpText = currentHpInt + "/" + maxHpInt;
+        String hpText =
+            currentHpInt + "/" + maxHpInt;
 
         layout.setText(font, hpText);
 
@@ -488,12 +742,13 @@ public class PlayState extends GameState {
             player.getMaxHp()
         );
 
-        // ==============================================
+        // ==========================================
         // WEAPON
-        // ==============================================
+        // ==========================================
 
         boolean isLinear =
-            player.getCurrentWeapon() == Player.WeaponType.LINEAR;
+            player.getCurrentWeapon() ==
+                Player.WeaponType.LINEAR;
 
         float badgeX = startX + hpW + 16f;
         float badgeW = 136f;
@@ -552,9 +807,9 @@ public class PlayState extends GameState {
             badgeY + (badgeH + layout.height) / 2f - 1f
         );
 
-        // ==============================================
+        // ==========================================
         // TIMER
-        // ==============================================
+        // ==========================================
 
         float timerX = badgeX + badgeW + 24f;
 
@@ -584,11 +839,16 @@ public class PlayState extends GameState {
             badgeY + (badgeH + layout.height) / 2f - 1f
         );
 
-        // ==============================================
+        // ==========================================
         // STAGE INDICATOR
-        // ==============================================
+        // ==========================================
 
-        String stageText = "STAGE " + stage;
+        String stageText =
+            stage == 3
+                ? (startPhase2
+                ? "DRACULA PHASE 2"
+                : "DRACULA PHASE 1")
+                : "STAGE " + stage;
 
         font.setColor(Color.GOLD);
 
@@ -602,12 +862,13 @@ public class PlayState extends GameState {
         );
     }
 
-    // ==================================================
+    // ==========================================
     // DISPOSE
-    // ==================================================
+    // ==========================================
 
     @Override
     public void dispose() {
-        projectiles.clear();
+
+        clearProjectiles();
     }
 }

@@ -234,27 +234,18 @@ public class CardSelectState extends GameState {
                 // ======================================
 
                 if (nextStage <= 2) {
+                    gsm.setState(new PlayState(gsm, playerStats, nextStage));
 
-                    gsm.setState(
-                        new PlayState(
-                            gsm,
-                            playerStats,
-                            nextStage
-                        )
-                    );
+                } else if (nextStage == 3) {
+                    gsm.setState(new PlayState(gsm, playerStats, 3, false));
+
+                } else if (nextStage == 4) {
+                    gsm.setState(new PlayState(gsm, playerStats, 3, true));
 
                 } else {
-
-                    // Semua stage selesai.
-                    gsm.setState(
-                        new VictoryState(
-                            gsm,
-                            playerStats
-                        )
-                    );
+                    gsm.setState(new VictoryState(gsm, playerStats));
                 }
             }
-
             return;
         }
 

@@ -18,8 +18,6 @@ public class Main extends ApplicationAdapter {
     private ShapeRenderer shape;
     private GameStateManager gsm;
 
-    // Rodinal Mukhtar Aulya:
-    // Centralized Asset Manager.
     private GameAssetManager assets;
 
     @Override
@@ -28,11 +26,11 @@ public class Main extends ApplicationAdapter {
         batch = new SpriteBatch();
         shape = new ShapeRenderer();
 
-        // Rodinal Mukhtar Aulya:
-        // Semua asset dimuat melalui satu manager.
+        // Load seluruh asset sebelum membuat state.
         assets = GameAssetManager.getInstance();
         assets.loadAll();
 
+        // Inisialisasi game state.
         gsm = new GameStateManager();
         gsm.push(new MenuState(gsm));
     }
@@ -40,6 +38,11 @@ public class Main extends ApplicationAdapter {
     @Override
     public void render() {
 
+        if (gsm == null) {
+            return;
+        }
+
+        // Toggle fullscreen menggunakan F11.
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
 
             if (Gdx.graphics.isFullscreen()) {
@@ -67,24 +70,57 @@ public class Main extends ApplicationAdapter {
 
     @Override
     public void resize(int width, int height) {
-        gsm.resize(width, height);
-        if (width <= 0 || height <= 0) return;
-        batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
-        shape.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+
+        if (gsm != null) {
+            gsm.resize(width, height);
+        }
+
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+
+        if (batch != null) {
+            batch.getProjectionMatrix().setToOrtho2D(
+                0,
+                0,
+                width,
+                height
+            );
+        }
+
+        if (shape != null) {
+            shape.getProjectionMatrix().setToOrtho2D(
+                0,
+                0,
+                width,
+                height
+            );
+        }
     }
 
     @Override
     public void dispose() {
 
-        gsm.dispose();
-
-        // Rodinal Mukhtar Aulya:
-        // Disposal seluruh asset dipusatkan di GameAssetManager.
-        if (assets != null) {
-            assets.dispose();
+        // Dispose state terlebih dahulu.
+        if (gsm != null) {
+            gsm.dispose();
+            gsm = null;
         }
 
-        batch.dispose();
-        shape.dispose();
+        // Dispose seluruh asset terpusat.
+        if (assets != null) {
+            assets.dispose();
+            assets = null;
+        }
+
+        if (batch != null) {
+            batch.dispose();
+            batch = null;
+        }
+
+        if (shape != null) {
+            shape.dispose();
+            shape = null;
+        }
     }
 }

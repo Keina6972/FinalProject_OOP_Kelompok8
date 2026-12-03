@@ -19,6 +19,7 @@ public abstract class Entity {
     }
 
     public abstract void update();
+
     public abstract void render(ShapeRenderer shape);
 
     public Rectangle getBounds() {
@@ -26,12 +27,35 @@ public abstract class Entity {
         return bounds;
     }
 
-    public boolean isActive() { return active; }
-    public void setActive(boolean active) { this.active = active; }
-    public float getX() { return x; }
-    public float getY() { return y; }
-    public float getWidth() { return width; }
-    public float getHeight() { return height; }
-    public float getCenterX() { return x + width / 2f; }
-    public float getCenterY() { return y + height / 2f; }
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public float getX() {
+        return x;
+    }
+
+    public float getY() {
+        return y;
+    }
+
+    public float getWidth() {
+        return width;
+    }
+
+    public float getHeight() {
+        return height;
+    }
+
+    public float getCenterX() {
+        return x + width / 2f;
+    }
+
+    public float getCenterY() {
+        return y + height / 2f;
+    }
 }
