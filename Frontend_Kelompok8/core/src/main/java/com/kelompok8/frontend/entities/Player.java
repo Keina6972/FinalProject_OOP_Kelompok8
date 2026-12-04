@@ -40,6 +40,7 @@ public class Player extends Entity {
     private static final float MAX_FRAME_DELTA = 0.05f;
 
     private float velY = 0f;
+    private float prevY = 0f;
     private boolean isGrounded;
     private float jumpBufferTimer = 0f;
     private float coyoteTimer = 0f;
@@ -128,6 +129,7 @@ public class Player extends Entity {
         this.stats = stats;
         this.maxHp = stats.getMaxHp();
         this.hp = stats.getCurrentHp();
+        this.prevY = y;
 
         // Player dibuat tepat di atas ground pada PlayState.
         this.isGrounded = y <= GROUND_Y;
@@ -242,6 +244,10 @@ public class Player extends Entity {
 
     @Override
     public void update() {
+        update(null);
+    }
+
+    public void update(List<Platform> platforms) {
         float dt = Math.min(Gdx.graphics.getDeltaTime(), MAX_FRAME_DELTA);
         stateTimer += dt;
 
@@ -269,7 +275,6 @@ public class Player extends Entity {
             jumpBufferTimer = JUMP_BUFFER_DURATION;
         }
 
-        // Coyote time mulai berkurang saat player meninggalkan tanah.
         if (isGrounded) {
             coyoteTimer = COYOTE_TIME_DURATION;
         } else {
@@ -293,7 +298,7 @@ public class Player extends Entity {
             updateDash(dt);
         } else {
             updateHorizontalMovement(dt);
-            updateVerticalMovement(dt);
+            updateVerticalMovement(dt, platforms);
         }
 
         // Pembatas layar.
@@ -347,23 +352,43 @@ public class Player extends Entity {
         x += movementInput * speed * dt;
     }
 
-    private void updateVerticalMovement(float dt) {
+    private void updateVerticalMovement(float dt, List<Platform> platforms) {
+        boolean wasGrounded = isGrounded;
+        prevY = y;
+
         velY += GRAVITY * dt;
         y += velY * dt;
 
-        if (y <= GROUND_Y) {
-            boolean justLanded = !isGrounded;
+        isGrounded = false;
 
+        if (y <= GROUND_Y) {
             y = GROUND_Y;
             velY = 0f;
             isGrounded = true;
-            canAirDash = true;
+        } else if (platforms != null && velY <= 0f) { //oneway platform
+            for (Platform platform : platforms) {
+                float platformTop = platform.getTop();
 
-            if (justLanded) {
+                boolean overlapX = (x + width > platform.getX())
+                    && (x < platform.getX() + platform.getWidth());
+
+                boolean crossedTop = (prevY >= platformTop - 4f)
+                    && (y <= platformTop);
+
+                if (overlapX && crossedTop) {
+                    y = platformTop;
+                    velY = 0f;
+                    isGrounded = true;
+                    break;
+                }
+            }
+        }
+
+        if (isGrounded) {
+            canAirDash = true;
+            if (!wasGrounded) {
                 stateTimer = 0f;
             }
-        } else {
-            isGrounded = false;
         }
     }
 

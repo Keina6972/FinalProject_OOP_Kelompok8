@@ -21,6 +21,10 @@ public class Boss1Assets {
     private Texture background;
     private Texture ground;
 
+    private static final String PLATFORM_PATH = ROOT + "platform.png";
+    private Texture platformSheet;
+    private TextureRegion[] platformVariants;
+
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<String, Animation<TextureRegion>> animations = new HashMap<>();
     private final Map<String, TextureRegion> firstFrames = new HashMap<>();
@@ -120,6 +124,31 @@ public class Boss1Assets {
             ground.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         } else {
             Gdx.app.error("Boss1Assets", "Ground not found: " + GROUND_PATH);
+        }
+
+        if (Gdx.files.internal(PLATFORM_PATH).exists()) {
+            platformSheet = new Texture(Gdx.files.internal(PLATFORM_PATH));
+            platformSheet.setFilter(
+                Texture.TextureFilter.Linear,
+                Texture.TextureFilter.Linear
+            );
+
+            int cols = 3;
+            int rows = 2;
+            int cellW = platformSheet.getWidth() / cols;
+            int cellH = platformSheet.getHeight() / rows;
+
+            TextureRegion[][] grid = TextureRegion.split(platformSheet, cellW, cellH);
+            platformVariants = new TextureRegion[rows * cols];
+
+            int idx = 0;
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    platformVariants[idx++] = grid[r][c];
+                }
+            }
+        } else {
+            Gdx.app.error("Boss1Assets", "Platform not found: " + PLATFORM_PATH);
         }
     }
 
@@ -235,6 +264,14 @@ public class Boss1Assets {
         return firstFrames.get(key);
     }
 
+    public TextureRegion getPlatformVariant(int index) {
+        if (platformVariants == null || platformVariants.length == 0) {
+            return null;
+        }
+        int safeIndex = Math.floorMod(index, platformVariants.length);
+        return platformVariants[safeIndex];
+    }
+
     public Texture getBackground() {
         return background;
     }
@@ -279,6 +316,12 @@ public class Boss1Assets {
         if (ground != null) {
             ground.dispose();
             ground = null;
+        }
+
+        if (platformSheet != null) {
+            platformSheet.dispose();
+            platformSheet = null;
+            platformVariants = null;
         }
 
         textures.clear();

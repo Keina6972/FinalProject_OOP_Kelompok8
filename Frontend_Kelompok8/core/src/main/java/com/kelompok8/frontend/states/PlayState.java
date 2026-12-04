@@ -12,6 +12,7 @@ import com.kelompok8.frontend.Assets.GameAssetManager;
 import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.cards.PlayerStats;
 import com.kelompok8.frontend.entities.Bullet;
+import com.kelompok8.frontend.entities.Platform;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Boss;
 import com.kelompok8.frontend.entities.enemies.Boss1Assets;
@@ -53,6 +54,8 @@ public class PlayState extends GameState {
 
     private boolean scoreSubmitted = false;
     private boolean transitionStarted = false;
+
+    private final List<Platform> platforms = new ArrayList<>();
 
     // ==========================================
     // CONSTRUCTOR
@@ -143,6 +146,21 @@ public class PlayState extends GameState {
         if (stage == 1) {
 
             this.finalBoss = null;
+
+            Boss1Assets b1Assets = GameAssetManager.getInstance().getBoss1Assets();
+
+            float groundY = WorldConfig.GROUND_Y;
+            float worldW = WorldConfig.WORLD_WIDTH;
+
+            platforms.clear();
+
+            platforms.add(new Platform(110f, groundY + 90f, 190f, 20f, b1Assets.getPlatformVariant(5)));
+            platforms.add(new Platform(900f, groundY + 90f, 160f, 20f, b1Assets.getPlatformVariant(4)));
+            platforms.add(new Platform(200f, groundY + 300f, 120f, 20f, b1Assets.getPlatformVariant(3)));
+            platforms.add(new Platform(1000f, groundY + 400f, 170f, 20f, b1Assets.getPlatformVariant(3)));
+            platforms.add(new Platform(430f, groundY + 200f, 100f, 20f, b1Assets.getPlatformVariant(4)));
+            platforms.add(new Platform(720f, groundY + 300f, 140f, 20f, b1Assets.getPlatformVariant(3)));
+            platforms.add(new Platform(570f, groundY + 100f, 140f, 20f, b1Assets.getPlatformVariant(4)));
 
             this.enemies.add(
                 new MiniBossA(
@@ -240,7 +258,7 @@ public class PlayState extends GameState {
             playerStats.addElapsedTime(dt);
         }
 
-        player.update();
+        player.update(platforms);
 
         // ==========================================
         // PLAYER SHOOTING
@@ -611,6 +629,10 @@ public class PlayState extends GameState {
 
         for (Bullet bullet : bullets) {
             bullet.render(batch);
+        }
+
+        for (Platform platform : platforms) {
+            platform.render(batch);
         }
 
         player.render(batch);
