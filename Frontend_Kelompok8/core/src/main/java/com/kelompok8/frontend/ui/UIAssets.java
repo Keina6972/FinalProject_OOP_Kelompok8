@@ -49,7 +49,7 @@ public class UIAssets {
     public void loadAll() {
         tilesheetTex = loadTextureSafe("ui/32x32-Tilesheet.png");
         keyboardTex = loadTextureSafe("ui/kb_light_all.png");
-        mainMenuBg = loadTextureSafe("ui/main_menu.png");
+        mainMenuBg = loadTextureSafe("ui/main_menu.jpeg");
         gameOverBg = loadTextureSafe("ui/game_over.png");
         gameLogo = loadTextureSmooth("ui/game_logo.png");
 
