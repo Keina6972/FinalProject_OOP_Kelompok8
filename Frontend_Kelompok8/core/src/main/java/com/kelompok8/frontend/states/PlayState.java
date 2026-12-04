@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 import com.kelompok8.frontend.Assets.GameAssetManager;
+import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.cards.PlayerStats;
 import com.kelompok8.frontend.entities.Bullet;
 import com.kelompok8.frontend.entities.Player;
@@ -151,6 +152,7 @@ public class PlayState extends GameState {
                     projectiles
                 )
             );
+            AudioManager.getInstance().playBoss1Bgm();
         }
 
         // ==========================================
@@ -169,6 +171,7 @@ public class PlayState extends GameState {
                     player
                 )
             );
+            AudioManager.getInstance().playBoss2Bgm();
         }
 
         // ==========================================
@@ -426,6 +429,10 @@ public class PlayState extends GameState {
                 "[STAGE] Boss Stage " + stage + " defeated!"
             );
 
+            if (stage == 1 || stage == 2) {
+                AudioManager.getInstance().stopBgm();
+            }
+
             clearProjectiles();
 
             gsm.setState(
@@ -449,6 +456,10 @@ public class PlayState extends GameState {
         }
 
         transitionStarted = true;
+
+        if (stage == 1 || stage == 2) {
+            AudioManager.getInstance().stopBgm();
+        }
 
         submitScoreOnGameOver();
         clearProjectiles();
@@ -901,7 +912,9 @@ public class PlayState extends GameState {
 
     @Override
     public void dispose() {
-
+        if (stage == 1 || stage == 2) {
+            AudioManager.getInstance().stopBgm();
+        }
         clearProjectiles();
     }
 }

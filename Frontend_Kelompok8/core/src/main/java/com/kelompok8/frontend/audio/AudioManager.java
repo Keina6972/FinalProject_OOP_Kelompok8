@@ -79,6 +79,14 @@ public class AudioManager {
         );
     }
 
+    public void playBoss1Bgm() {
+        playBgm("audio/boss1bgm.mp3", true);
+    }
+
+    public void playBoss2Bgm() {
+        playBgm("audio/boss2bgm.mp3", true);
+    }
+
     private void playFirstAvailableBgm(boolean looping, String... paths) {
         for (String path : paths) {
             if (Gdx.files.internal(path).exists()) {
