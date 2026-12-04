@@ -155,12 +155,12 @@ public class PlayState extends GameState {
             platforms.clear();
 
             platforms.add(new Platform(110f, groundY + 90f, 190f, 20f, b1Assets.getPlatformVariant(5)));
-            platforms.add(new Platform(900f, groundY + 90f, 160f, 20f, b1Assets.getPlatformVariant(4)));
-            platforms.add(new Platform(200f, groundY + 300f, 120f, 20f, b1Assets.getPlatformVariant(3)));
-            platforms.add(new Platform(1000f, groundY + 400f, 170f, 20f, b1Assets.getPlatformVariant(3)));
-            platforms.add(new Platform(430f, groundY + 200f, 100f, 20f, b1Assets.getPlatformVariant(4)));
-            platforms.add(new Platform(720f, groundY + 300f, 140f, 20f, b1Assets.getPlatformVariant(3)));
-            platforms.add(new Platform(570f, groundY + 100f, 140f, 20f, b1Assets.getPlatformVariant(4)));
+            platforms.add(new Platform(900f, groundY + 90f, 160f, 20f, b1Assets.getPlatformVariant(5)));
+            platforms.add(new Platform(200f, groundY + 300f, 120f, 20f, b1Assets.getPlatformVariant(5)));
+            platforms.add(new Platform(1000f, groundY + 400f, 170f, 20f, b1Assets.getPlatformVariant(5)));
+            platforms.add(new Platform(430f, groundY + 200f, 100f, 20f, b1Assets.getPlatformVariant(5)));
+            platforms.add(new Platform(720f, groundY + 300f, 140f, 20f, b1Assets.getPlatformVariant(5)));
+            platforms.add(new Platform(570f, groundY + 100f, 140f, 20f, b1Assets.getPlatformVariant(5)));
 
             this.enemies.add(
                 new MiniBossA(
@@ -571,25 +571,22 @@ public class PlayState extends GameState {
         batch.begin();
 
         if (boss1Assets != null) {
-
             Texture bgTex = boss1Assets.getBackground();
             if (bgTex != null) {
-                batch.setColor(0.60f, 0.60f, 0.60f, 1f);
-                batch.draw(bgTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.WORLD_HEIGHT
-                );
+                batch.setColor(0.45f, 0.45f, 0.45f, 1f);
+                batch.draw(bgTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.WORLD_HEIGHT);
             }
 
             Texture groundTex = boss1Assets.getGround();
             if (groundTex != null) {
                 batch.setColor(0.70f, 0.70f, 0.70f, 1f);
-                batch.draw(groundTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.GROUND_Y + 20f);
+                batch.draw(groundTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.GROUND_Y);
             }
 
             batch.setColor(Color.WHITE);
         }
 
         if (boss2Assets != null) {
-
             Texture bgTex = boss2Assets.getBackground();
             if (bgTex != null) {
                 batch.setColor(0.45f, 0.45f, 0.45f, 1f);
@@ -599,14 +596,17 @@ public class PlayState extends GameState {
             Texture groundTex = boss2Assets.getGround();
             if (groundTex != null) {
                 batch.setColor(0.70f, 0.70f, 0.70f, 1f);
-                batch.draw(groundTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.GROUND_Y + 20f);
+                batch.draw(groundTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.GROUND_Y);
             }
 
             batch.setColor(Color.WHITE);
         }
 
-        for (Enemy enemy : enemies) {
+        for (Platform platform : platforms) {
+            platform.render(batch);
+        }
 
+        for (Enemy enemy : enemies) {
             if (enemy.isActive()) {
                 enemy.render(batch);
             }
@@ -629,10 +629,6 @@ public class PlayState extends GameState {
 
         for (Bullet bullet : bullets) {
             bullet.render(batch);
-        }
-
-        for (Platform platform : platforms) {
-            platform.render(batch);
         }
 
         player.render(batch);

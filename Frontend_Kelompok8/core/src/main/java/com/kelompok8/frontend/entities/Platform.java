@@ -32,15 +32,7 @@ public class Platform {
         this(x, y, width, height, region, 0.80f, 0.33f);
     }
 
-    public Platform(
-        float x,
-        float y,
-        float width,
-        float height,
-        TextureRegion region,
-        float walkableWidthRatio,
-        float topPaddingRatio
-    ) {
+    public Platform(float x, float y, float width, float height, TextureRegion region, float walkableWidthRatio, float topPaddingRatio) {
         this.bounds = new Rectangle(x, y, width, height);
         this.region = region;
         this.texture = null;
