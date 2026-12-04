@@ -1,6 +1,7 @@
 package com.kelompok8.frontend.states;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
@@ -12,6 +13,7 @@ import com.kelompok8.frontend.cards.PlayerStats;
 import com.kelompok8.frontend.entities.Bullet;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Boss;
+import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
 import com.kelompok8.frontend.entities.enemies.MiniBossB;
@@ -508,28 +510,59 @@ public class PlayState extends GameState {
         UIAssets ui =
             GameAssetManager.getInstance().getUIAssets();
 
-        // ==========================================
-        // BACKGROUND
-        // ==========================================
+        Boss2Assets boss2Assets = (stage == 2)
+            ? GameAssetManager.getInstance().getBoss2Assets()
+            : null;
 
-        shape.begin(ShapeRenderer.ShapeType.Filled);
+        boolean hasStage2Ground = boss2Assets != null
+            && boss2Assets.getGround() != null;
 
-        shape.setColor(Color.GRAY);
+        if (!hasStage2Ground) {
 
-        shape.rect(
-            0,
-            0,
-            WorldConfig.WORLD_WIDTH,
-            WorldConfig.GROUND_Y
-        );
+            shape.begin(ShapeRenderer.ShapeType.Filled);
 
-        shape.end();
+            shape.setColor(Color.GRAY);
 
-        // ==========================================
-        // ENTITIES
-        // ==========================================
+            shape.rect(
+                0,
+                0,
+                WorldConfig.WORLD_WIDTH,
+                WorldConfig.GROUND_Y
+            );
+
+            shape.end();
+        }
 
         batch.begin();
+
+        if (boss2Assets != null) {
+
+            Texture bgTex = boss2Assets.getBackground();
+            if (bgTex != null) {
+                batch.setColor(0.45f, 0.45f, 0.45f, 1f);
+                batch.draw(
+                    bgTex,
+                    0f,
+                    0f,
+                    WorldConfig.WORLD_WIDTH,
+                    WorldConfig.WORLD_HEIGHT
+                );
+            }
+
+            Texture groundTex = boss2Assets.getGround();
+            if (groundTex != null) {
+                batch.setColor(0.70f, 0.70f, 0.70f, 1f);
+                batch.draw(
+                    groundTex,
+                    0f,
+                    0f,
+                    WorldConfig.WORLD_WIDTH,
+                    WorldConfig.GROUND_Y
+                );
+            }
+
+            batch.setColor(Color.WHITE);
+        }
 
         for (Enemy enemy : enemies) {
 

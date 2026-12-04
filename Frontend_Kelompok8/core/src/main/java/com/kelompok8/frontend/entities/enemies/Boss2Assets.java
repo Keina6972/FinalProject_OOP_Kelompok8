@@ -1,6 +1,7 @@
 package com.kelompok8.frontend.entities.enemies;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -11,9 +12,16 @@ import java.util.Map;
 
 public class Boss2Assets implements Disposable {
 
+
     private static final String SHEET_PATH = "Bos 2/boss2.png";
     private static final int CELL_WIDTH = 266;
     private static final int CELL_HEIGHT = 175;
+
+    private static final String BG_PATH = "Bos 2/boss2bg.png";
+    private static final String GROUND_PATH = "Bos 2/boss2ground.png";
+
+    private Texture background;
+    private Texture ground;
 
     private Texture sheet;
     private final Map<String, Animation<TextureRegion>> animations = new HashMap<>();
@@ -40,6 +48,22 @@ public class Boss2Assets implements Disposable {
             return;
         }
 
+        if (Gdx.files.internal(BG_PATH).exists()) {
+            background = new Texture(Gdx.files.internal(BG_PATH));
+            background.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        } else {
+            Gdx.app.error("Boss2Assets", "Background not found: " + BG_PATH);
+        }
+
+        if (Gdx.files.internal(GROUND_PATH).exists()) {
+            ground = new Texture(Gdx.files.internal(GROUND_PATH));
+            ground.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+            // Aktifkan Repeat jika gambar ground berupa tile kecil yang diulang horizontal
+            ground.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge);
+        } else {
+            Gdx.app.error("Boss2Assets", "Ground not found: " + GROUND_PATH);
+        }
+
         register(grid, "idle", 4, 0, 6, 10f, true);
         register(grid, "walk", 4, 6, 7, 10f, true);
 
@@ -55,7 +79,7 @@ public class Boss2Assets implements Disposable {
         register(grid, "slash_recovery", 0, 7, 2, 5f, false);
 
         register(grid, "slam_windup", 1, 0, 3, 7f, false);
-        register(grid, "slam_fall", 1, 3, 1, 10f, true);
+        register(grid, "slam_fall", 1,3, 1, 10f, true);
         register(grid, "slam_recovery", 1, 4, 2, 8f, false);
 
         register(grid, "bounce_windup", 2, 0, 5, 14f, false);
@@ -108,6 +132,14 @@ public class Boss2Assets implements Disposable {
         return firstFrames.get(key);
     }
 
+    public Texture getBackground() {
+        return background;
+    }
+
+    public Texture getGround() {
+        return ground;
+    }
+
     public boolean isAnimationFinished(String key, float stateTime) {
         Animation<TextureRegion> anim = animations.get(key);
         return anim == null || anim.isAnimationFinished(stateTime);
@@ -119,6 +151,15 @@ public class Boss2Assets implements Disposable {
             sheet.dispose();
             sheet = null;
         }
+        if (background != null) {
+            background.dispose();
+            background = null;
+        }
+        if (ground != null) {
+            ground.dispose();
+            ground = null;
+        }
+
         animations.clear();
         firstFrames.clear();
     }
