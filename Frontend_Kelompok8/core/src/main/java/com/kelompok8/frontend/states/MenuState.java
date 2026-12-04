@@ -14,6 +14,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.audio.SoundType;
+import com.kelompok8.frontend.ui.AnimatedLogo;
 import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.WorldConfig;
@@ -30,6 +31,7 @@ public class MenuState extends GameState {
     private final Rectangle playButtonBounds;
     private final Rectangle leaderboardButtonBounds;
     private final StringBuilder nameBuffer;
+    private final AnimatedLogo animatedLogo;
 
     private int selectedOption = OPTION_PLAY;
     private boolean wasHoveredName = false;
@@ -44,6 +46,7 @@ public class MenuState extends GameState {
         super(gsm);
         this.layout = new GlyphLayout();
         this.nameBuffer = new StringBuilder(gsm.getPlayerName());
+        this.animatedLogo = new AnimatedLogo();
 
         float nameWidth = 380f;
         float nameHeight = 50f;
@@ -66,7 +69,7 @@ public class MenuState extends GameState {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override
             public boolean keyTyped(char character) {
-                if (!editingName) {
+                if (!editingName || animatedLogo.isExiting()) {
                     return false;
                 }
                 if (character == '\b') {
@@ -117,6 +120,16 @@ public class MenuState extends GameState {
 
     @Override
     public void update(float dt) {
+        animatedLogo.update(dt);
+
+        if (animatedLogo.isExiting()) {
+            if (animatedLogo.isExitFinished()) {
+                AudioManager.getInstance().stopBgm();
+                gsm.setState(new PlayState(gsm));
+            }
+            return;
+        }
+
         if (justFinishedEditing) {
             justFinishedEditing = false;
             return;
@@ -187,8 +200,7 @@ public class MenuState extends GameState {
                 startEditingName();
             } else if (selectedOption == OPTION_PLAY) {
                 gsm.setPlayerName(nameBuffer.toString());
-                AudioManager.getInstance().stopBgm();
-                gsm.setState(new PlayState(gsm));
+                animatedLogo.startExit();
             } else {
                 gsm.setPlayerName(nameBuffer.toString());
                 gsm.setState(new LeaderboardState(gsm));
@@ -202,6 +214,7 @@ public class MenuState extends GameState {
         float screenH = WorldConfig.WORLD_HEIGHT;
         FontManager fonts = FontManager.getInstance();
         UIAssets ui = UIAssets.getInstance();
+        float uiAlpha = animatedLogo.getUiAlpha();
 
         if (ui.btnNormalPatch == null) {
             shape.begin(ShapeRenderer.ShapeType.Filled);
@@ -217,26 +230,31 @@ public class MenuState extends GameState {
         batch.begin();
 
         if (ui.mainMenuBg != null) {
+            batch.setColor(Color.WHITE);
             batch.draw(ui.mainMenuBg, 0, 0, screenW, screenH);
         }
 
-        // 1. Judul Game
-        BitmapFont titleFont = fonts.titleFont;
-        String title = "LAST PENANCE";
-        layout.setText(titleFont, title);
-        titleFont.setColor(Color.WHITE);
-        titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.77f);
+        // 1. Logo Game Teranimasi (IN -> IDLE -> OUT)
+        if (ui.gameLogo != null) {
+            animatedLogo.render(batch, ui.gameLogo, screenW / 2f, screenH * 0.79f, 350f);
+        } else {
+            BitmapFont titleFont = fonts.titleFont;
+            String title = "LAST PENANCE";
+            layout.setText(titleFont, title);
+            titleFont.setColor(1f, 1f, 1f, uiAlpha);
+            titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.77f);
+        }
 
         // 2. Kotak Input Nama Player
         boolean nameHighlighted = editingName || selectedOption == OPTION_NAME;
         String cursor = (editingName && ((int) (cursorTimer * 2.2f) % 2 == 0)) ? "|" : "";
         String nameDisplay = "NAME: " + nameBuffer + cursor;
-        drawMenuButton(batch, fonts.bodyFont, ui, nameDisplay, nameFieldBounds, nameHighlighted);
+        drawMenuButton(batch, fonts.bodyFont, ui, nameDisplay, nameFieldBounds, nameHighlighted, uiAlpha);
 
         if (editingName) {
             String editHint = "Type name, press Enter";
             layout.setText(fonts.smallFont, editHint);
-            fonts.smallFont.setColor(Color.GOLD);
+            fonts.smallFont.setColor(1f, 0.843f, 0f, uiAlpha);
             fonts.smallFont.draw(
                 batch,
                 editHint,
@@ -246,24 +264,30 @@ public class MenuState extends GameState {
         }
 
         // 3. Tombol PLAY & LEADERBOARD dengan NinePatch
-        drawMenuButton(batch, fonts.buttonFont, ui, "PLAY", playButtonBounds, selectedOption == OPTION_PLAY);
-        drawMenuButton(batch, fonts.buttonFont, ui, "LEADERBOARD", leaderboardButtonBounds, selectedOption == OPTION_LEADERBOARD);
+        drawMenuButton(batch, fonts.buttonFont, ui, "PLAY", playButtonBounds, selectedOption == OPTION_PLAY, uiAlpha);
+        drawMenuButton(batch, fonts.buttonFont, ui, "LEADERBOARD", leaderboardButtonBounds, selectedOption == OPTION_LEADERBOARD, uiAlpha);
 
         // 4. Panduan Kontrol dengan Ikon Keycap
-        drawControlsBar(batch, fonts.smallFont, ui, screenW, screenH * 0.15f);
+        drawControlsBar(batch, fonts.smallFont, ui, screenW, screenH * 0.15f, uiAlpha);
 
+        batch.setColor(Color.WHITE);
         batch.end();
     }
 
     private void drawMenuButton(SpriteBatch batch, BitmapFont font, UIAssets ui,
-                                String text, Rectangle rect, boolean isSelected) {
+                                String text, Rectangle rect, boolean isSelected, float alpha) {
+        batch.setColor(1f, 1f, 1f, alpha);
         NinePatch activePatch = isSelected ? ui.btnHoverPatch : ui.btnNormalPatch;
         if (activePatch != null) {
             activePatch.draw(batch, rect.x, rect.y, rect.width, rect.height);
         }
 
         layout.setText(font, text);
-        font.setColor(isSelected ? Color.GOLD : Color.WHITE);
+        if (isSelected) {
+            font.setColor(1f, 0.843f, 0f, alpha);
+        } else {
+            font.setColor(1f, 1f, 1f, alpha);
+        }
         font.draw(
             batch,
             text,
@@ -272,11 +296,12 @@ public class MenuState extends GameState {
         );
     }
 
-    private void drawControlsBar(SpriteBatch batch, BitmapFont font, UIAssets ui, float screenW, float centerY) {
+    private void drawControlsBar(SpriteBatch batch, BitmapFont font, UIAssets ui,
+                                 float screenW, float centerY, float alpha) {
         if (ui.keyUp == null) {
             String fallback = "Arrow Keys: Move / Aim   |   Z / Space: Jump   |   X: Shoot   |   Tab: Switch Weapon   |   Shift: Dash";
             layout.setText(font, fallback);
-            font.setColor(Color.LIGHT_GRAY);
+            font.setColor(Color.LIGHT_GRAY.r, Color.LIGHT_GRAY.g, Color.LIGHT_GRAY.b, alpha);
             font.draw(batch, fallback, (screenW - layout.width) / 2f, centerY);
             return;
         }
@@ -303,7 +328,8 @@ public class MenuState extends GameState {
         float cursorX = (screenW - totalW) / 2f;
         float iconY = centerY - iconSize / 2f;
 
-        font.setColor(Color.LIGHT_GRAY);
+        batch.setColor(1f, 1f, 1f, alpha);
+        font.setColor(Color.LIGHT_GRAY.r, Color.LIGHT_GRAY.g, Color.LIGHT_GRAY.b, alpha);
 
         TextureRegion[] arrows = {ui.keyLeft, ui.keyDown, ui.keyUp, ui.keyRight};
         for (int i = 0; i < arrows.length; i++) {

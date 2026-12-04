@@ -14,6 +14,7 @@ public class UIAssets {
     private Texture keyboardTex;
     public Texture mainMenuBg;
     public Texture gameOverBg;
+    public Texture gameLogo;
 
     // Button & Card Frame NinePatches (dari 32x32-Tilesheet.png)
     public NinePatch btnNormalPatch;
@@ -50,6 +51,7 @@ public class UIAssets {
         keyboardTex = loadTextureSafe("ui/kb_light_all.png");
         mainMenuBg = loadTextureSafe("ui/main_menu.png");
         gameOverBg = loadTextureSafe("ui/game_over.png");
+        gameLogo = loadTextureSmooth("ui/game_logo.png");
 
         if (tilesheetTex != null) {
             // Bingkai kartu 96x96 di pojok kiri atas
@@ -127,10 +129,21 @@ public class UIAssets {
         return tex;
     }
 
+    private Texture loadTextureSmooth(String path) {
+        if (!Gdx.files.internal(path).exists()) {
+            Gdx.app.error("UIAssets", "File UI tidak ditemukan: " + path);
+            return null;
+        }
+        Texture tex = new Texture(Gdx.files.internal(path));
+        tex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        return tex;
+    }
+
     public void dispose() {
         if (tilesheetTex != null) tilesheetTex.dispose();
         if (keyboardTex != null) keyboardTex.dispose();
         if (mainMenuBg != null) mainMenuBg.dispose();
         if (gameOverBg != null) gameOverBg.dispose();
+        if (gameLogo != null) gameLogo.dispose();
     }
 }
