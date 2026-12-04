@@ -45,15 +45,22 @@ public class AudioManager {
     }
 
     public void play(SoundType type) {
-        play(type, 1.0f);
+        play(type, 1.0f, 0f);
     }
 
     public void play(SoundType type, float volumeScale) {
+        play(type, volumeScale, 0f);
+    }
+
+    public void play(SoundType type, float volumeScale, float pitchJitter) {
         if (muted || type == null) return;
         Sound sound = sounds.get(type);
         if (sound != null) {
             float finalVolume = MathUtils.clamp(volume * volumeScale, 0f, 1f);
-            sound.play(finalVolume);
+            float pitch = pitchJitter > 0f
+                ? MathUtils.clamp(1.0f + MathUtils.random(-pitchJitter, pitchJitter), 0.5f, 2.0f)
+                : 1.0f;
+            sound.play(finalVolume, pitch, 0f);
         }
     }
 

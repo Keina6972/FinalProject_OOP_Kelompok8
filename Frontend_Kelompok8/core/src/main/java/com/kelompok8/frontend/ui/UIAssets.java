@@ -1,6 +1,7 @@
 package com.kelompok8.frontend.ui;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -12,11 +13,12 @@ public class UIAssets {
 
     private Texture tilesheetTex;
     private Texture keyboardTex;
+    private Texture penanceBtnTex;
     public Texture mainMenuBg;
     public Texture gameOverBg;
     public Texture gameLogo;
 
-    // Button & Card Frame NinePatches (dari 32x32-Tilesheet.png)
+    // Button & Card Frame NinePatches
     public NinePatch btnNormalPatch;
     public NinePatch btnHoverPatch;
     public NinePatch cardFramePatch;
@@ -53,24 +55,28 @@ public class UIAssets {
         gameOverBg = loadTextureSafe("ui/game_over.png");
         gameLogo = loadTextureSmooth("ui/game_logo.png");
 
+        NinePatch customBtn = loadCustomButtonPatch("ui/btn_penance.png", 54f);
+        if (customBtn != null) {
+            btnNormalPatch = customBtn;
+            btnHoverPatch = customBtn;
+        }
+
         if (tilesheetTex != null) {
-            // Bingkai kartu 96x96 di pojok kiri atas
             TextureRegion cardRegion = new TextureRegion(tilesheetTex, 0, 0, 96, 96);
             cardFramePatch = new NinePatch(cardRegion, 24, 24, 24, 24);
 
-            // Tombol normal & hover (64x32)
-            TextureRegion normalRegion = new TextureRegion(tilesheetTex, 0, 96, 64, 32);
-            btnNormalPatch = new NinePatch(normalRegion, 14, 14, 10, 10);
+            if (btnNormalPatch == null) {
+                TextureRegion normalRegion = new TextureRegion(tilesheetTex, 0, 96, 64, 32);
+                btnNormalPatch = new NinePatch(normalRegion, 14, 14, 10, 10);
 
-            TextureRegion hoverRegion = new TextureRegion(tilesheetTex, 64, 96, 64, 32);
-            btnHoverPatch = new NinePatch(hoverRegion, 14, 14, 10, 10);
+                TextureRegion hoverRegion = new TextureRegion(tilesheetTex, 64, 96, 64, 32);
+                btnHoverPatch = new NinePatch(hoverRegion, 14, 14, 10, 10);
+            }
 
-            // Bingkai HP bar (96x12 tanpa padding transparan) -> scale 2x jadi tinggi 24px
             TextureRegion hpFrameRegion = new TextureRegion(tilesheetTex, 96, 138, 96, 12);
             hpFramePatch = new NinePatch(hpFrameRegion, 14, 14, 3, 3);
             hpFramePatch.scale(2f, 2f);
 
-            // Isi bar merah, hijau, biru (86x6) -> scale 2x jadi tinggi 12px pas di dalam bingkai
             TextureRegion redRegion = new TextureRegion(tilesheetTex, 199, 173, 86, 6);
             hpFillRedPatch = new NinePatch(redRegion, 2, 2, 1, 1);
             hpFillRedPatch.scale(2f, 2f);
@@ -95,6 +101,52 @@ public class UIAssets {
             keyDown = getKeyIcon(12, 14);
             keyRight = getKeyIcon(12, 15);
         }
+    }
+
+    private NinePatch loadCustomButtonPatch(String path, float targetHeight) {
+        if (!Gdx.files.internal(path).exists()) {
+            return null;
+        }
+
+        penanceBtnTex = new Texture(Gdx.files.internal(path));
+        penanceBtnTex.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+        Pixmap pixmap = new Pixmap(Gdx.files.internal(path));
+        int w = pixmap.getWidth();
+        int h = pixmap.getHeight();
+        int minX = w, minY = h, maxX = 0, maxY = 0;
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int alpha = pixmap.getPixel(x, y) & 0x000000ff;
+                if (alpha > 20) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        pixmap.dispose();
+
+        if (minX > maxX || minY > maxY) {
+            minX = 0;
+            minY = 0;
+            maxX = w - 1;
+            maxY = h - 1;
+        }
+
+        int cropW = maxX - minX + 1;
+        int cropH = maxY - minY + 1;
+        TextureRegion region = new TextureRegion(penanceBtnTex, minX, minY, cropW, cropH);
+
+        int sideSplit = Math.max(8, Math.round(cropW * 0.21f));
+        int verticalSplit = Math.max(4, Math.round(cropH * 0.24f));
+
+        NinePatch patch = new NinePatch(region, sideSplit, sideSplit, verticalSplit, verticalSplit);
+        float scale = targetHeight / (float) cropH;
+        patch.scale(scale, scale);
+        return patch;
     }
 
     public void drawHealthBar(SpriteBatch batch, float x, float y, float width, float height,
@@ -142,6 +194,7 @@ public class UIAssets {
     public void dispose() {
         if (tilesheetTex != null) tilesheetTex.dispose();
         if (keyboardTex != null) keyboardTex.dispose();
+        if (penanceBtnTex != null) penanceBtnTex.dispose();
         if (mainMenuBg != null) mainMenuBg.dispose();
         if (gameOverBg != null) gameOverBg.dispose();
         if (gameLogo != null) gameLogo.dispose();

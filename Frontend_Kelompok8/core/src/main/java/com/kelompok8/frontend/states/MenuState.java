@@ -15,6 +15,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.ui.AnimatedLogo;
+import com.kelompok8.frontend.ui.AnimatedMenuBackground;
 import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.WorldConfig;
@@ -32,6 +33,7 @@ public class MenuState extends GameState {
     private final Rectangle leaderboardButtonBounds;
     private final StringBuilder nameBuffer;
     private final AnimatedLogo animatedLogo;
+    private final AnimatedMenuBackground animatedBg;
 
     private int selectedOption = OPTION_PLAY;
     private boolean wasHoveredName = false;
@@ -47,6 +49,7 @@ public class MenuState extends GameState {
         this.layout = new GlyphLayout();
         this.nameBuffer = new StringBuilder(gsm.getPlayerName());
         this.animatedLogo = new AnimatedLogo();
+        this.animatedBg = new AnimatedMenuBackground();
 
         float nameWidth = 380f;
         float nameHeight = 50f;
@@ -54,13 +57,13 @@ public class MenuState extends GameState {
         float nameY = WorldConfig.WORLD_HEIGHT * 0.55f;
         this.nameFieldBounds = new Rectangle(nameX, nameY, nameWidth, nameHeight);
 
-        float playWidth = 240f;
+        float playWidth = 260f;
         float playHeight = 58f;
         float playX = (WorldConfig.WORLD_WIDTH - playWidth) / 2f;
         float playY = WorldConfig.WORLD_HEIGHT * 0.42f;
         this.playButtonBounds = new Rectangle(playX, playY, playWidth, playHeight);
 
-        float lbWidth = 260f;
+        float lbWidth = 300f;
         float lbHeight = 54f;
         float lbX = (WorldConfig.WORLD_WIDTH - lbWidth) / 2f;
         float lbY = WorldConfig.WORLD_HEIGHT * 0.305f;
@@ -75,18 +78,18 @@ public class MenuState extends GameState {
                 if (character == '\b') {
                     if (nameBuffer.length() > 0) {
                         nameBuffer.deleteCharAt(nameBuffer.length() - 1);
-                        AudioManager.getInstance().play(SoundType.UI_HOVER, 0.5f);
+                        AudioManager.getInstance().play(SoundType.UI_TYPE, 0.35f, 0.08f);
                     }
                     return true;
                 }
                 if (character == '\r' || character == '\n') {
                     finishEditingName(true);
-                    AudioManager.getInstance().play(SoundType.UI_CLICK);
+                    AudioManager.getInstance().play(SoundType.UI_CONFIRM, 0.55f, 0.03f);
                     return true;
                 }
                 if (isAllowedNameChar(character) && nameBuffer.length() < MAX_NAME_LENGTH) {
                     nameBuffer.append(character);
-                    AudioManager.getInstance().play(SoundType.UI_HOVER, 0.5f);
+                    AudioManager.getInstance().play(SoundType.UI_TYPE, 0.35f, 0.08f);
                 }
                 return true;
             }
@@ -120,6 +123,7 @@ public class MenuState extends GameState {
 
     @Override
     public void update(float dt) {
+        animatedBg.update(dt, gsm.getMouseWorldPos());
         animatedLogo.update(dt);
 
         if (animatedLogo.isExiting()) {
@@ -144,7 +148,7 @@ public class MenuState extends GameState {
             cursorTimer += dt;
             if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
                 finishEditingName(true);
-                AudioManager.getInstance().play(SoundType.UI_CLICK);
+                AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
                 return;
             }
             if (Gdx.input.justTouched()) {
@@ -153,7 +157,7 @@ public class MenuState extends GameState {
                 }
                 finishEditingName(false);
                 if (!hoveredPlay && !hoveredLeaderboard) {
-                    AudioManager.getInstance().play(SoundType.UI_CLICK);
+                    AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
                     return;
                 }
             } else {
@@ -163,21 +167,21 @@ public class MenuState extends GameState {
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
             selectedOption = (selectedOption - 1 + OPTION_COUNT) % OPTION_COUNT;
-            AudioManager.getInstance().play(SoundType.UI_HOVER);
+            AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
             selectedOption = (selectedOption + 1) % OPTION_COUNT;
-            AudioManager.getInstance().play(SoundType.UI_HOVER);
+            AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         }
 
         if (hoveredName && !wasHoveredName) {
             selectedOption = OPTION_NAME;
-            AudioManager.getInstance().play(SoundType.UI_HOVER);
+            AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         } else if (hoveredPlay && !wasHoveredPlay) {
             selectedOption = OPTION_PLAY;
-            AudioManager.getInstance().play(SoundType.UI_HOVER);
+            AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         } else if (hoveredLeaderboard && !wasHoveredLeaderboard) {
             selectedOption = OPTION_LEADERBOARD;
-            AudioManager.getInstance().play(SoundType.UI_HOVER);
+            AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         }
 
         wasHoveredName = hoveredName;
@@ -195,13 +199,15 @@ public class MenuState extends GameState {
                 else if (hoveredLeaderboard) selectedOption = OPTION_LEADERBOARD;
             }
 
-            AudioManager.getInstance().play(SoundType.UI_CLICK);
             if (selectedOption == OPTION_NAME) {
+                AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
                 startEditingName();
             } else if (selectedOption == OPTION_PLAY) {
+                AudioManager.getInstance().play(SoundType.UI_PLAY_START, 0.80f, 0.02f);
                 gsm.setPlayerName(nameBuffer.toString());
                 animatedLogo.startExit();
             } else {
+                AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
                 gsm.setPlayerName(nameBuffer.toString());
                 gsm.setState(new LeaderboardState(gsm));
             }
@@ -230,8 +236,7 @@ public class MenuState extends GameState {
         batch.begin();
 
         if (ui.mainMenuBg != null) {
-            batch.setColor(Color.WHITE);
-            batch.draw(ui.mainMenuBg, 0, 0, screenW, screenH);
+            animatedBg.render(batch, ui.mainMenuBg, screenW, screenH);
         }
 
         // 1. Logo Game Teranimasi (IN -> IDLE -> OUT)
@@ -254,7 +259,7 @@ public class MenuState extends GameState {
         if (editingName) {
             String editHint = "Type name, press Enter";
             layout.setText(fonts.smallFont, editHint);
-            fonts.smallFont.setColor(1f, 0.843f, 0f, uiAlpha);
+            fonts.smallFont.setColor(0.96f, 0.66f, 0.38f, uiAlpha);
             fonts.smallFont.draw(
                 batch,
                 editHint,
@@ -276,17 +281,23 @@ public class MenuState extends GameState {
 
     private void drawMenuButton(SpriteBatch batch, BitmapFont font, UIAssets ui,
                                 String text, Rectangle rect, boolean isSelected, float alpha) {
-        batch.setColor(1f, 1f, 1f, alpha);
         NinePatch activePatch = isSelected ? ui.btnHoverPatch : ui.btnNormalPatch;
         if (activePatch != null) {
+            if (isSelected) {
+                batch.setColor(0.92f, 0.14f, 0.16f, 0.55f * alpha);
+                activePatch.draw(batch, rect.x - 4f, rect.y - 3f, rect.width + 8f, rect.height + 6f);
+                batch.setColor(1.0f, 0.78f, 0.76f, alpha);
+            } else {
+                batch.setColor(0.76f, 0.76f, 0.82f, alpha);
+            }
             activePatch.draw(batch, rect.x, rect.y, rect.width, rect.height);
         }
 
         layout.setText(font, text);
         if (isSelected) {
-            font.setColor(1f, 0.843f, 0f, alpha);
+            font.setColor(1.0f, 0.48f, 0.44f, alpha);
         } else {
-            font.setColor(1f, 1f, 1f, alpha);
+            font.setColor(0.894f, 0.875f, 0.875f, alpha);
         }
         font.draw(
             batch,
@@ -361,6 +372,7 @@ public class MenuState extends GameState {
         if (editingName) {
             finishEditingName(false);
         }
+        animatedBg.dispose();
         Gdx.input.setInputProcessor(null);
     }
 }
