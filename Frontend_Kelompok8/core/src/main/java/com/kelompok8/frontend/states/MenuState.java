@@ -274,7 +274,7 @@ public class MenuState extends GameState {
 
     private void drawControlsBar(SpriteBatch batch, BitmapFont font, UIAssets ui, float screenW, float centerY) {
         if (ui.keyUp == null) {
-            String fallback = "Arrow Keys: Move / Aim   |   Z: Jump   |   X: Shoot   |   Tab: Switch Weapon   |   Shift: Dash";
+            String fallback = "Arrow Keys: Move / Aim   |   Z / Space: Jump   |   X: Shoot   |   Tab: Switch Weapon   |   Shift: Dash";
             layout.setText(font, fallback);
             font.setColor(Color.LIGHT_GRAY);
             font.draw(batch, fallback, (screenW - layout.width) / 2f, centerY);
@@ -286,7 +286,7 @@ public class MenuState extends GameState {
         float labelGap = 7f;
         float groupGap = 22f;
 
-        String[] labels = {"Move", "Jump", "Shoot", "Switch Weapon", "Dash"};
+        String[] labels = {"Move", "Jump (Z / Space)", "Shoot", "Switch Weapon", "Dash"};
         float[] labelWidths = new float[labels.length];
         for (int i = 0; i < labels.length; i++) {
             layout.setText(font, labels[i]);
