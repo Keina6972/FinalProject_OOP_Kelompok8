@@ -150,7 +150,7 @@ public class MiniBossA extends StateEnemy  {
             new PillarAttack(
                 2,
                 0.8f,
-                0.35f,
+                0f,
                 25f
             )
         );

@@ -15,6 +15,12 @@ public class Boss1Assets {
 
     private static final String ROOT = "Bos 1 Phase 2/";
 
+    private static final String BG_PATH = ROOT + "boss1bg.png";
+    private static final String GROUND_PATH = ROOT + "boss1ground.png";
+
+    private Texture background;
+    private Texture ground;
+
     private final Map<String, Texture> textures = new HashMap<>();
     private final Map<String, Animation<TextureRegion>> animations = new HashMap<>();
     private final Map<String, TextureRegion> firstFrames = new HashMap<>();
@@ -95,12 +101,26 @@ public class Boss1Assets {
 
         // PILLAR EFFECTS
         register("pillar_warning", "effects/pillar_warning.png", 8, 12f, false);
-        register("pillar_erupt", "effects/pillar_erupt.png", 10, 12f, false);
-        register("pillar_fade", "effects/pillar_fade.png", 8, 12f, false);
+        register("pillar_erupt", "effects/pillar_erupt.png", 10, 22f, false);
+        register("pillar_fade", "effects/pillar_fade.png", 8, 20f, false);
 
         // ADDITIONAL EFFECTS
         register("dash_trail", "effects/dash_trail.png", 8, 12f, false);
         register("death_embers", "effects/death_embers.png", 8, 12f, false);
+
+        if (Gdx.files.internal(BG_PATH).exists()) {
+            background = new Texture(Gdx.files.internal(BG_PATH));
+            background.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        } else {
+            Gdx.app.error("Boss1Assets", "Background not found: " + BG_PATH);
+        }
+
+        if (Gdx.files.internal(GROUND_PATH).exists()) {
+            ground = new Texture(Gdx.files.internal(GROUND_PATH));
+            ground.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        } else {
+            Gdx.app.error("Boss1Assets", "Ground not found: " + GROUND_PATH);
+        }
     }
 
     // Rodinal Mukhtar Aulya:
@@ -215,6 +235,14 @@ public class Boss1Assets {
         return firstFrames.get(key);
     }
 
+    public Texture getBackground() {
+        return background;
+    }
+
+    public Texture getGround() {
+        return ground;
+    }
+
     public float getDuration(String key) {
 
         Animation<TextureRegion> animation = animations.get(key);
@@ -241,6 +269,16 @@ public class Boss1Assets {
 
         for (Texture texture : textures.values()) {
             texture.dispose();
+        }
+
+        if (background != null) {
+            background.dispose();
+            background = null;
+        }
+
+        if (ground != null) {
+            ground.dispose();
+            ground = null;
         }
 
         textures.clear();

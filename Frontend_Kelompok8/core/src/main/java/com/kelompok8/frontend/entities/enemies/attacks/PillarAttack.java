@@ -31,26 +31,31 @@ public class PillarAttack implements BossAttack {
 
     private static final float FLOOR_Y = WorldConfig.GROUND_Y;
 
-    // Hitbox collision.
+    // Hitbox collision penuh dari lantai (GROUND_Y) sampai puncak layar (WORLD_HEIGHT).
     private static final float PILLAR_WIDTH = 42f;
-    private static final float PILLAR_HEIGHT = 160f;
+    private static final float PILLAR_HEIGHT = WorldConfig.WORLD_HEIGHT - FLOOR_Y;
 
-    // Ukuran canvas spritesheet.
+    // Ukuran canvas spritesheet & anchor baseline.
     private static final float FRAME_SIZE = 512f;
+    private static final float BASELINE_OFFSET = 72f;
     private static final float SPRITE_SCALE = 0.35f;
 
-    private static final float DRAW_SIZE =
-        FRAME_SIZE * SPRITE_SCALE;
+    private static final float DRAW_WIDTH = FRAME_SIZE * SPRITE_SCALE;
+    private static final float WARNING_DRAW_SIZE = FRAME_SIZE * SPRITE_SCALE;
+
+    // Tinggi total sprite agar bagian pilar di atas lantai (440/512 dari frame) pas setinggi PILLAR_HEIGHT.
+    private static final float FULL_DRAW_HEIGHT =
+        PILLAR_HEIGHT * (FRAME_SIZE / (FRAME_SIZE - BASELINE_OFFSET));
 
     // Jarak antarpilar.
     private static final float SPACING = 144f;
     private static final float EDGE_MARGIN = 48f;
 
     // Durasi animasi berdasarkan spritesheet 12 FPS.
-    private static final float RISE_TIME = 10f / 12f;
-    private static final float RETRACT_TIME = 8f / 12f;
+    private static final float RISE_TIME = 0.45f;
+    private static final float RETRACT_TIME = 0.30f;
 
-    private static final float WAVE_INTERVAL = 1.3f;
+    private static final float WAVE_INTERVAL = 1.5f;
     private static final float RECOVERY_TIME = 0.8f;
 
     private static final String WARNING_ANIMATION = "pillar_warning";
@@ -236,7 +241,7 @@ public class PillarAttack implements BossAttack {
                 break;
 
             case HOLDING:
-
+                p.animationTime += dt;
                 p.height = PILLAR_HEIGHT;
 
                 checkHit(p);
@@ -279,14 +284,12 @@ public class PillarAttack implements BossAttack {
         Phase next,
         float duration
     ) {
-
         p.phase = next;
-
         p.timer = duration;
-
         p.progress = 0f;
-
-        p.animationTime = 0f;
+        if (next != Phase.HOLDING) {
+            p.animationTime = 0f;
+        }
     }
 
     // =====================================================
@@ -335,7 +338,8 @@ public class PillarAttack implements BossAttack {
                     drawAnimation(
                         batch,
                         WARNING_ANIMATION,
-                        p
+                        p,
+                        WARNING_DRAW_SIZE
                     );
 
                     break;
@@ -346,7 +350,8 @@ public class PillarAttack implements BossAttack {
                     drawAnimation(
                         batch,
                         ERUPT_ANIMATION,
-                        p
+                        p,
+                        FULL_DRAW_HEIGHT
                     );
 
                     break;
@@ -356,7 +361,8 @@ public class PillarAttack implements BossAttack {
                     drawAnimation(
                         batch,
                         FADE_ANIMATION,
-                        p
+                        p,
+                        FULL_DRAW_HEIGHT
                     );
 
                     break;
@@ -370,7 +376,8 @@ public class PillarAttack implements BossAttack {
     private void drawAnimation(
         SpriteBatch batch,
         String animationName,
-        Pillar p
+        Pillar p,
+        float drawHeight
     ) {
 
         TextureRegion frame = bossAssets.getFrame(
@@ -380,18 +387,17 @@ public class PillarAttack implements BossAttack {
 
         if (frame == null) return;
 
-        float drawX = p.centerX - DRAW_SIZE / 2f;
+        float drawX = p.centerX - DRAW_WIDTH / 2f;
 
-        // Rodinal Mukhtar Aulya:
-        // Menyesuaikan anchor sprite dengan baseline frame asli.
-        float drawY = FLOOR_Y - (72f * SPRITE_SCALE);
+        // Menjaga pangkal pilar tetap menapak tepat di FLOOR_Y sesuai baseline frame asli (72/512).
+        float drawY = FLOOR_Y - (BASELINE_OFFSET / FRAME_SIZE) * drawHeight;
 
         batch.draw(
             frame,
             drawX,
             drawY,
-            DRAW_SIZE,
-            DRAW_SIZE
+            DRAW_WIDTH,
+            drawHeight
         );
     }
 
