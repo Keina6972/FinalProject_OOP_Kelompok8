@@ -629,12 +629,12 @@ public class PlayState extends GameState {
         float startX = 18f;
         float topY = WorldConfig.WORLD_HEIGHT - 14f;
 
-        float hpW = 220f;
-        float hpH = 24f;
+        float hpW = 240f;
+        float hpH = 30f;
         float hpY = topY - 18f - hpH;
 
         font.setColor(GothicUI.LANTERN_AMBER);
-        font.draw(batch, "HP", startX + 4f, topY);
+        font.draw(batch, "HP", startX + 10f, topY);
 
         int currentHpInt = Math.max(0, (int) Math.ceil(player.getHp()));
         int maxHpInt = (int) Math.ceil(player.getMaxHp());
@@ -642,26 +642,38 @@ public class PlayState extends GameState {
 
         layout.setText(font, hpText);
         font.setColor(GothicUI.ASHEN_SILVER);
-        font.draw(batch, hpText, startX + hpW - layout.width - 4f, topY);
+        font.draw(batch, hpText, startX + hpW - layout.width - 10f, topY);
 
         ui.drawHealthBar(batch, startX, hpY, hpW, hpH, player.getHp(), player.getMaxHp());
 
         boolean isLinear = player.getCurrentWeapon() == Player.WeaponType.LINEAR;
-        float badgeX = startX + hpW + 16f;
+        float badgeX = startX + hpW + 18f;
         float badgeW = 136f;
-        float badgeH = 28f;
+        float badgeH = 34f;
         float badgeY = hpY - 2f;
 
         if (ui.keyTab != null) {
-            batch.draw(ui.keyTab, badgeX + 4f, topY - 13f, 16f, 16f);
+            batch.draw(ui.keyTab, badgeX + 12f, topY - 13f, 16f, 16f);
         }
 
         font.setColor(GothicUI.MUTED_SILVER);
-        font.draw(batch, "SWITCH", badgeX + 24f, topY);
+        font.draw(batch, "SWITCH", badgeX + 32f, topY);
 
-        NinePatch badgePatch = isLinear ? ui.btnNormalPatch : ui.btnHoverPatch;
-        if (badgePatch != null) {
-            badgePatch.draw(batch, badgeX, badgeY, badgeW, badgeH);
+        if (ui.weaponBadgeRegion != null) {
+            if (!isLinear) {
+                batch.setColor(0.92f, 0.14f, 0.16f, 0.45f);
+                batch.draw(ui.weaponBadgeRegion, badgeX - 3f, badgeY - 2f, badgeW + 6f, badgeH + 4f);
+                batch.setColor(1.0f, 0.80f, 0.80f, 1f);
+            } else {
+                batch.setColor(0.88f, 0.90f, 0.95f, 1f);
+            }
+            batch.draw(ui.weaponBadgeRegion, badgeX, badgeY, badgeW, badgeH);
+            batch.setColor(Color.WHITE);
+        } else {
+            NinePatch badgePatch = isLinear ? ui.btnNormalPatch : ui.btnHoverPatch;
+            if (badgePatch != null) {
+                badgePatch.draw(batch, badgeX, badgeY, badgeW, badgeH);
+            }
         }
 
         String weaponText = isLinear ? "LINEAR" : "SPREAD";
@@ -674,7 +686,7 @@ public class PlayState extends GameState {
             badgeY + (badgeH + layout.height) / 2f - 1f
         );
 
-        float timerX = badgeX + badgeW + 24f;
+        float timerX = badgeX + badgeW + 22f;
         font.setColor(GothicUI.MUTED_SILVER);
         font.draw(batch, "TIME", timerX, topY);
 

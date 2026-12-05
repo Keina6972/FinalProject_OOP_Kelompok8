@@ -1,6 +1,7 @@
 package com.kelompok8.frontend.ui;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
@@ -15,19 +16,26 @@ public class UIAssets {
     private Texture keyboardTex;
     private Texture penanceBtnTex;
     private Texture penanceCardTex;
+    private Texture penanceHpBarTex;
+    private Texture penanceWeaponBadgeTex;
+    private Texture solidPixelTex;
+    private TextureRegion solidPixelRegion;
+
     public Texture mainMenuBg;
     public Texture cardSelectBg;
     public Texture gameOverBg;
-    public Texture gameLogo;
     public Texture victoryBg;
+    public Texture gameLogo;
 
-    // Button & Card Frame Assets
+    // Button, Card & HUD Frame Assets
     public NinePatch btnNormalPatch;
     public NinePatch btnHoverPatch;
     public NinePatch cardFramePatch;
     public TextureRegion cardFrameRegion;
+    public TextureRegion hpBarFrameRegion;
+    public TextureRegion weaponBadgeRegion;
 
-    // Health Bar NinePatches (dari 32x32-Tilesheet.png)
+    // Health Bar NinePatches (fallback dari 32x32-Tilesheet.png)
     public NinePatch hpFramePatch;
     public NinePatch hpFillRedPatch;
     public NinePatch hpFillGreenPatch;
@@ -42,6 +50,7 @@ public class UIAssets {
     public TextureRegion keyX;
     public TextureRegion keyTab;
     public TextureRegion keyShift;
+    public TextureRegion keySpace;
 
     private UIAssets() {}
 
@@ -57,10 +66,16 @@ public class UIAssets {
         keyboardTex = loadTextureSafe("ui/kb_light_all.png");
         mainMenuBg = loadTextureSafe("ui/main_menu.jpeg");
         cardSelectBg = loadTextureSmooth("ui/card_select_bg.jpeg");
-        gameOverBg = loadTextureSafe("ui/game_over.png");
-        gameLogo = loadTextureSmooth("ui/game_logo.png");
         gameOverBg = loadTextureSmooth("ui/game_over.jpeg");
         victoryBg = loadTextureSmooth("ui/victory.jpeg");
+        gameLogo = loadTextureSmooth("ui/game_logo.png");
+
+        Pixmap px = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        px.setColor(Color.WHITE);
+        px.fill();
+        solidPixelTex = new Texture(px);
+        px.dispose();
+        solidPixelRegion = new TextureRegion(solidPixelTex);
 
         NinePatch customBtn = loadCustomButtonPatch("ui/btn_penance.png", 54f);
         if (customBtn != null) {
@@ -68,7 +83,14 @@ public class UIAssets {
             btnHoverPatch = customBtn;
         }
 
-        loadCustomCardFrame("ui/card_penance.png");
+        penanceCardTex = loadTextureSmooth("ui/card_penance.png");
+        cardFrameRegion = cropOpaqueRegion(penanceCardTex, "ui/card_penance.png");
+
+        penanceHpBarTex = loadTextureSmooth("ui/hp_bar_penance.png");
+        hpBarFrameRegion = cropOpaqueRegion(penanceHpBarTex, "ui/hp_bar_penance.png");
+
+        penanceWeaponBadgeTex = loadTextureSmooth("ui/weapon_badge_penance.png");
+        weaponBadgeRegion = cropOpaqueRegion(penanceWeaponBadgeTex, "ui/weapon_badge_penance.png");
 
         if (tilesheetTex != null) {
             TextureRegion cardRegion = new TextureRegion(tilesheetTex, 0, 0, 96, 96);
@@ -104,6 +126,7 @@ public class UIAssets {
             keyX = getKeyIcon(0, 23);
             keyTab = getKeyIcon(8, 2);
             keyShift = getKeyIcon(8, 5);
+            keySpace = getKeyIcon(8, 8);
 
             keyUp = getKeyIcon(12, 12);
             keyLeft = getKeyIcon(12, 13);
@@ -112,13 +135,10 @@ public class UIAssets {
         }
     }
 
-    private void loadCustomCardFrame(String path) {
-        if (!Gdx.files.internal(path).exists()) {
-            return;
+    private TextureRegion cropOpaqueRegion(Texture tex, String path) {
+        if (tex == null || !Gdx.files.internal(path).exists()) {
+            return null;
         }
-
-        penanceCardTex = new Texture(Gdx.files.internal(path));
-        penanceCardTex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 
         Pixmap pixmap = new Pixmap(Gdx.files.internal(path));
         int w = pixmap.getWidth();
@@ -145,13 +165,7 @@ public class UIAssets {
             maxY = h - 1;
         }
 
-        cardFrameRegion = new TextureRegion(
-            penanceCardTex,
-            minX,
-            minY,
-            maxX - minX + 1,
-            maxY - minY + 1
-        );
+        return new TextureRegion(tex, minX, minY, maxX - minX + 1, maxY - minY + 1);
     }
 
     private NinePatch loadCustomButtonPatch(String path, float targetHeight) {
@@ -162,34 +176,11 @@ public class UIAssets {
         penanceBtnTex = new Texture(Gdx.files.internal(path));
         penanceBtnTex.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
-        Pixmap pixmap = new Pixmap(Gdx.files.internal(path));
-        int w = pixmap.getWidth();
-        int h = pixmap.getHeight();
-        int minX = w, minY = h, maxX = 0, maxY = 0;
+        TextureRegion region = cropOpaqueRegion(penanceBtnTex, path);
+        if (region == null) return null;
 
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int alpha = pixmap.getPixel(x, y) & 0x000000ff;
-                if (alpha > 20) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-        pixmap.dispose();
-
-        if (minX > maxX || minY > maxY) {
-            minX = 0;
-            minY = 0;
-            maxX = w - 1;
-            maxY = h - 1;
-        }
-
-        int cropW = maxX - minX + 1;
-        int cropH = maxY - minY + 1;
-        TextureRegion region = new TextureRegion(penanceBtnTex, minX, minY, cropW, cropH);
+        int cropW = region.getRegionWidth();
+        int cropH = region.getRegionHeight();
 
         int sideSplit = Math.max(8, Math.round(cropW * 0.21f));
         int verticalSplit = Math.max(4, Math.round(cropH * 0.24f));
@@ -202,11 +193,38 @@ public class UIAssets {
 
     public void drawHealthBar(SpriteBatch batch, float x, float y, float width, float height,
                               float currentHp, float maxHp) {
+        float ratio = (maxHp > 0f) ? MathUtils.clamp(currentHp / maxHp, 0f, 1f) : 0f;
+
+        if (hpBarFrameRegion != null && solidPixelRegion != null) {
+            float padX = width * 0.122f;
+            float slotY = y + height * 0.28f;
+            float innerMaxW = width - (padX * 2f);
+            float slotH = height * 0.37f;
+
+            // Latar obsidian gelap di dalam slot bar
+            batch.setColor(0.06f, 0.04f, 0.06f, 0.95f);
+            batch.draw(solidPixelRegion, x + padX, slotY, innerMaxW, slotH);
+
+            // Isi HP blood crimson + kilau merah terang di bagian atas bar
+            if (ratio > 0f) {
+                float fillW = Math.max(3f, innerMaxW * ratio);
+
+                batch.setColor(0.68f, 0.08f, 0.11f, 1f);
+                batch.draw(solidPixelRegion, x + padX, slotY, fillW, slotH);
+
+                batch.setColor(0.92f, 0.20f, 0.22f, 0.90f);
+                batch.draw(solidPixelRegion, x + padX, slotY + slotH * 0.44f, fillW, slotH * 0.42f);
+            }
+
+            // Frame besi gothic dirender di atas fill agar tepiannya rapi
+            batch.setColor(Color.WHITE);
+            batch.draw(hpBarFrameRegion, x, y, width, height);
+            return;
+        }
+
         if (hpFramePatch == null || hpFillRedPatch == null) return;
 
         hpFramePatch.draw(batch, x, y, width, height);
-
-        float ratio = (maxHp > 0f) ? MathUtils.clamp(currentHp / maxHp, 0f, 1f) : 0f;
         if (ratio > 0f) {
             float padX = 24f;
             float padY = 6f;
@@ -247,10 +265,13 @@ public class UIAssets {
         if (keyboardTex != null) keyboardTex.dispose();
         if (penanceBtnTex != null) penanceBtnTex.dispose();
         if (penanceCardTex != null) penanceCardTex.dispose();
+        if (penanceHpBarTex != null) penanceHpBarTex.dispose();
+        if (penanceWeaponBadgeTex != null) penanceWeaponBadgeTex.dispose();
+        if (solidPixelTex != null) solidPixelTex.dispose();
         if (mainMenuBg != null) mainMenuBg.dispose();
         if (cardSelectBg != null) cardSelectBg.dispose();
         if (gameOverBg != null) gameOverBg.dispose();
-        if (gameLogo != null) gameLogo.dispose();
         if (victoryBg != null) victoryBg.dispose();
+        if (gameLogo != null) gameLogo.dispose();
     }
 }

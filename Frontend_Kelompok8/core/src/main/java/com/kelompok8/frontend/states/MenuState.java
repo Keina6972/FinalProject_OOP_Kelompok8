@@ -337,20 +337,27 @@ public class MenuState extends GameState {
         float labelGap = 7f;
         float groupGap = 22f;
 
-        String[] labels = {"Move", "Jump (Z / Space)", "Shoot", "Switch Weapon", "Dash"};
+        String[] labels = {"Move", "Jump", "Shoot", "Switch Weapon", "Dash"};
         float[] labelWidths = new float[labels.length];
         for (int i = 0; i < labels.length; i++) {
             layout.setText(font, labels[i]);
             labelWidths[i] = layout.width;
         }
 
+        String slash = "/";
+        layout.setText(font, slash);
+        float slashW = layout.width;
+        float slashGap = 4f;
+
         float moveGroupW = (iconSize * 4 + keyGap * 3) + labelGap + labelWidths[0];
-        float zGroupW = iconSize + labelGap + labelWidths[1];
+        float jumpGroupW = (ui.keySpace != null)
+            ? (iconSize + slashGap + slashW + slashGap + iconSize + labelGap + labelWidths[1])
+            : (iconSize + labelGap + labelWidths[1]);
         float xGroupW = iconSize + labelGap + labelWidths[2];
         float tabGroupW = iconSize + labelGap + labelWidths[3];
         float shiftGroupW = iconSize + labelGap + labelWidths[4];
 
-        float totalW = moveGroupW + zGroupW + xGroupW + tabGroupW + shiftGroupW + (groupGap * 4);
+        float totalW = moveGroupW + jumpGroupW + xGroupW + tabGroupW + shiftGroupW + (groupGap * 4);
         float cursorX = (screenW - totalW) / 2f;
         float iconY = centerY - iconSize / 2f;
 
@@ -364,7 +371,16 @@ public class MenuState extends GameState {
         }
         cursorX = drawControlLabel(batch, font, labels[0], cursorX, centerY) + groupGap;
 
-        cursorX = drawSingleKeyGroup(batch, font, ui.keyZ, labels[1], cursorX, iconY, centerY, iconSize, labelGap) + groupGap;
+        batch.draw(ui.keyZ, cursorX, iconY, iconSize, iconSize);
+        cursorX += iconSize;
+        if (ui.keySpace != null) {
+            cursorX += slashGap;
+            cursorX = drawControlLabel(batch, font, slash, cursorX, centerY) + slashGap;
+            batch.draw(ui.keySpace, cursorX, iconY, iconSize, iconSize);
+            cursorX += iconSize;
+        }
+        cursorX = drawControlLabel(batch, font, labels[1], cursorX + labelGap, centerY) + groupGap;
+
         cursorX = drawSingleKeyGroup(batch, font, ui.keyX, labels[2], cursorX, iconY, centerY, iconSize, labelGap) + groupGap;
         cursorX = drawSingleKeyGroup(batch, font, ui.keyTab, labels[3], cursorX, iconY, centerY, iconSize, labelGap) + groupGap;
         drawSingleKeyGroup(batch, font, ui.keyShift, labels[4], cursorX, iconY, centerY, iconSize, labelGap);
