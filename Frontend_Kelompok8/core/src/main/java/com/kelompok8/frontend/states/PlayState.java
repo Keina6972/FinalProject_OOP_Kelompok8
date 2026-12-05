@@ -400,8 +400,12 @@ public class PlayState extends GameState {
         }
         scoreSubmitted = true;
 
+        if (!gsm.isLoggedIn()) {
+            System.out.println("[SCORE] Skipped (not logged in)");
+            return;
+        }
+
         gsm.getScoreboard().submitScore(
-            playerStats.getPlayerName(),
             playerStats.getElapsedTime(),
             Math.max(0f, player.getHp()),
             saved -> System.out.println("[SCORE] Saved"),

@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.network.AuthResult;
 import com.kelompok8.frontend.network.ScoreboardFacade;
 import com.kelompok8.frontend.ui.ScreenTransition;
 import com.kelompok8.frontend.utils.WorldConfig;
@@ -22,6 +23,8 @@ public class GameStateManager {
     private final ScoreboardFacade scoreboard;
     private final ScreenTransition transition;
     private String playerName = "Player";
+    private String userId = null;
+    private String authToken = null;
 
     public GameStateManager() {
         this.states = new Stack<>();
@@ -42,6 +45,41 @@ public class GameStateManager {
 
     public void setPlayerName(String playerName) {
         this.playerName = (playerName == null || playerName.trim().isEmpty()) ? "Player" : playerName.trim();
+    }
+
+    public boolean isLoggedIn() {
+        return authToken != null && !authToken.isEmpty() && scoreboard.hasAuthToken();
+    }
+
+    public String getAuthToken() {
+        return authToken;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setAuthSession(AuthResult result) {
+        if (result == null || result.getToken() == null || result.getToken().trim().isEmpty()) {
+            clearAuthSession();
+            return;
+        }
+        this.authToken = result.getToken().trim();
+        this.userId = result.getUserId();
+        setPlayerName(result.getUsername());
+        scoreboard.setAuthToken(this.authToken);
+    }
+
+    public void clearAuthSession() {
+        this.authToken = null;
+        this.userId = null;
+        this.playerName = "Player";
+        scoreboard.clearAuthToken();
+    }
+
+    public ScoreboardFacade.BackendMode toggleBackendMode() {
+        clearAuthSession();
+        return scoreboard.toggleMode();
     }
 
     public boolean isTransitioning() {
