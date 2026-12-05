@@ -372,6 +372,9 @@ public class PlayState extends GameState {
         impactFlashAlpha = 0.55f;
 
         clearProjectiles();
+        if (stage == 3 && startPhase2) {
+            submitScore();
+        }
         AudioManager.getInstance().fadeOutBgm(0.95f);
     }
 
@@ -382,7 +385,7 @@ public class PlayState extends GameState {
         slowMoAccumulator = 0f;
         impactFlashAlpha = 0.65f;
 
-        submitScoreOnGameOver();
+        submitScore();
         AudioManager.getInstance().fadeOutBgm(0.85f);
     }
 
@@ -394,7 +397,7 @@ public class PlayState extends GameState {
         bullets.clear();
     }
 
-    private void submitScoreOnGameOver() {
+    private void submitScore() {
         if (scoreSubmitted) {
             return;
         }
