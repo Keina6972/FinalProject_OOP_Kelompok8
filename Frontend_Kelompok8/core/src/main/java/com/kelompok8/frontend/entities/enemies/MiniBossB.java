@@ -49,7 +49,7 @@ public class MiniBossB extends StateEnemy {
     private boolean inMovement = false;
 
     public MiniBossB(String name, float x, float y, Player target) {
-        super(name, x, y, 60, 120, 500f, new Color(0.75f, 0.1f, 0.25f, 1f), target);
+        super(name, x, y, 60, 120, 100f, new Color(0.75f, 0.1f, 0.25f, 1f), target);
 
         addAttack(AttackType.SLASH, new SlashAttack(0.45f, 0.30f, 0.40f, 125f, 115f, 20f));
         addAttack(AttackType.SLAM, new SlamAttack(0.45f, 120f, 1050f, 720f, 50f, 0.55f, 25f));

@@ -3,6 +3,7 @@ package com.kelompok8.frontend.states;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -56,8 +57,11 @@ public class VictoryState extends GameState {
 
         this.playAgainButton = new Rectangle(startX, btnY, btnW, btnH);
         this.mainMenuButton = new Rectangle(startX + btnW + btnGap, btnY, btnW, btnH);
+    }
 
-        AudioManager.getInstance().playMenuBgm();
+    @Override
+    public void onEnter() {
+        AudioManager.getInstance().playVictoryBgm();
     }
 
     @Override
@@ -97,9 +101,9 @@ public class VictoryState extends GameState {
                 selectedOption = hoveredPlayAgain ? 0 : 1;
             }
             AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
+            AudioManager.getInstance().fadeOutBgm(0.45f);
 
             if (selectedOption == 0) {
-                AudioManager.getInstance().fadeOutBgm(0.45f);
                 gsm.transitionTo(new PlayState(gsm), ScreenTransition.Style.ABYSS_FADE, 0.45f, 0.45f);
             } else {
                 gsm.transitionTo(new MenuState(gsm), ScreenTransition.Style.ABYSS_FADE, 0.45f, 0.45f);
@@ -115,8 +119,9 @@ public class VictoryState extends GameState {
         UIAssets ui = UIAssets.getInstance();
 
         batch.begin();
-        if (ui.mainMenuBg != null) {
-            animatedBg.render(batch, ui.mainMenuBg, screenW, screenH);
+        Texture bgTex = (ui.victoryBg != null) ? ui.victoryBg : ui.mainMenuBg;
+        if (bgTex != null) {
+            animatedBg.render(batch, bgTex, screenW, screenH);
         }
         batch.end();
 

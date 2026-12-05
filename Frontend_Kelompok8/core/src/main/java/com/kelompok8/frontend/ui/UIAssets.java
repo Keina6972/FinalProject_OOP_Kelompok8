@@ -19,6 +19,7 @@ public class UIAssets {
     public Texture cardSelectBg;
     public Texture gameOverBg;
     public Texture gameLogo;
+    public Texture victoryBg;
 
     // Button & Card Frame Assets
     public NinePatch btnNormalPatch;
@@ -58,6 +59,8 @@ public class UIAssets {
         cardSelectBg = loadTextureSmooth("ui/card_select_bg.jpeg");
         gameOverBg = loadTextureSafe("ui/game_over.png");
         gameLogo = loadTextureSmooth("ui/game_logo.png");
+        gameOverBg = loadTextureSmooth("ui/game_over.jpeg");
+        victoryBg = loadTextureSmooth("ui/victory.jpeg");
 
         NinePatch customBtn = loadCustomButtonPatch("ui/btn_penance.png", 54f);
         if (customBtn != null) {
@@ -248,5 +251,6 @@ public class UIAssets {
         if (cardSelectBg != null) cardSelectBg.dispose();
         if (gameOverBg != null) gameOverBg.dispose();
         if (gameLogo != null) gameLogo.dispose();
+        if (victoryBg != null) victoryBg.dispose();
     }
 }

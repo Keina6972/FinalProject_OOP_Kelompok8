@@ -70,35 +70,19 @@ public class AudioManager {
     }
 
     public void playMenuBgm() {
-        playFirstAvailableBgm(
-            true,
-            "audio/main_menu_bgm.mp3",
-            "audio/main_menu_bgm.ogg",
-            "audio/main_menu_bgm.wav",
-            "audio/bgm_menu.mp3",
-            "audio/bgm_menu.ogg"
-        );
+        playBgm("audio/main_menu_bgm.mp3", true);
     }
 
     public void playCardSelectBgm() {
-        playFirstAvailableBgm(
-            true,
-            "audio/card_select.mp3",
-            "audio/card_select_bgm.mp3",
-            "audio/bgm_card_select.mp3",
-            "audio/card_select.ogg"
-        );
+        playBgm("audio/card_select.mp3", true);
     }
 
     public void playGameOverBgm() {
-        playFirstAvailableBgm(
-            true,
-            "audio/game_over.mp3",
-            "audio/game_over.ogg",
-            "audio/game_over.wav",
-            "audio/bgm_gameover.mp3",
-            "audio/bgm_gameover.ogg"
-        );
+        playBgm("audio/game_over.mp3", true);
+    }
+
+    public void playVictoryBgm() {
+        playBgm("audio/victory.mp3", true);
     }
 
     public void playBoss1Bgm() {

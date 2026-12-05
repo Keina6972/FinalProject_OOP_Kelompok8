@@ -694,9 +694,6 @@ public class PlayState extends GameState {
 
     @Override
     public void dispose() {
-        if (stage == 1 || stage == 2) {
-            AudioManager.getInstance().stopBgm();
-        }
         clearProjectiles();
     }
 }

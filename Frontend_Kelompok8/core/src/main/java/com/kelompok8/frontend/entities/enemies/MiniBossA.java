@@ -88,7 +88,7 @@ public class MiniBossA extends StateEnemy  {
         ProjectileManager projectiles
     ) {
 
-        super(name, x, y, 60, 130, 600f, Color.ORANGE, target);
+        super(name, x, y, 60, 130, 100f, Color.ORANGE, target);
 
         this.bossAssets =
             GameAssetManager.getInstance().getBoss1Assets();
