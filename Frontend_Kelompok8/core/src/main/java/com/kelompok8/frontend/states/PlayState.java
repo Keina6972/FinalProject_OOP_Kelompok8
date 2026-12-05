@@ -385,7 +385,6 @@ public class PlayState extends GameState {
         slowMoAccumulator = 0f;
         impactFlashAlpha = 0.65f;
 
-        submitScore();
         AudioManager.getInstance().fadeOutBgm(0.85f);
     }
 

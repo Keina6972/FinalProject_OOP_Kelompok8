@@ -36,7 +36,8 @@ public class ScoreboardFacade {
     }
 
     private static final String DEFAULT_LOCAL_URL = "http://localhost:8080/api";
-    private static final int TIMEOUT_MS = 8000;
+    private static final int LOCAL_TIMEOUT_MS = 5000;
+    private static final int ONLINE_TIMEOUT_MS = 45000;
     private static final String OFFLINE_MESSAGE = "Scoreboard offline";
     private static final String ONLINE_NOT_CONFIGURED_MESSAGE = "Global server not configured";
 
@@ -258,11 +259,12 @@ public class ScoreboardFacade {
             return;
         }
 
+        int timeoutMs = (mode == BackendMode.ONLINE) ? ONLINE_TIMEOUT_MS : LOCAL_TIMEOUT_MS;
         HttpRequestBuilder builder = new HttpRequestBuilder()
             .newRequest()
             .method(method)
             .url(baseUrl + path)
-            .timeout(TIMEOUT_MS);
+            .timeout(timeoutMs);
 
         if (payload != null) {
             builder.header("Content-Type", "application/json");

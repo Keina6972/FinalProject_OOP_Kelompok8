@@ -37,7 +37,7 @@ public class ScoreService {
     }
 
     public List<Score> getLeaderboard() {
-        return scoreRepository.findAllByOrderByCompletionTimeDescRemainingHpDesc();
+        return scoreRepository.findAllByOrderByCompletionTimeAscRemainingHpDesc();
     }
 
     public List<Score> getLeaderboard(Integer limit) {
