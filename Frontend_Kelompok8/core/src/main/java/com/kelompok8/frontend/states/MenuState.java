@@ -2,7 +2,6 @@ package com.kelompok8.frontend.states;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -14,6 +13,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.audio.SoundType;
+import com.kelompok8.frontend.network.ScoreboardFacade;
 import com.kelompok8.frontend.ui.AnimatedLogo;
 import com.kelompok8.frontend.ui.AnimatedMenuBackground;
 import com.kelompok8.frontend.ui.FontManager;
@@ -22,110 +22,66 @@ import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 public class MenuState extends GameState {
-    private static final int OPTION_NAME = 0;
+    private static final int OPTION_ACCOUNT = 0;
     private static final int OPTION_PLAY = 1;
     private static final int OPTION_LEADERBOARD = 2;
-    private static final int OPTION_COUNT = 3;
-    private static final int MAX_NAME_LENGTH = 16;
+    private static final int OPTION_SERVER = 3;
+    private static final int OPTION_COUNT = 4;
 
     private final GlyphLayout layout;
-    private final Rectangle nameFieldBounds;
+    private final Rectangle accountButtonBounds;
     private final Rectangle playButtonBounds;
     private final Rectangle leaderboardButtonBounds;
-    private final StringBuilder nameBuffer;
+    private final Rectangle serverButtonBounds;
     private final AnimatedLogo animatedLogo;
     private final AnimatedMenuBackground animatedBg;
 
     private int selectedOption = OPTION_PLAY;
-    private boolean wasHoveredName = false;
+    private boolean wasHoveredAccount = false;
     private boolean wasHoveredPlay = false;
     private boolean wasHoveredLeaderboard = false;
+    private boolean wasHoveredServer = false;
 
-    private boolean editingName = false;
-    private boolean justFinishedEditing = false;
-    private float cursorTimer = 0f;
+    private String playNotice = null;
+    private float playNoticeTimer = 0f;
 
     public MenuState(GameStateManager gsm) {
         super(gsm);
         this.layout = new GlyphLayout();
-        this.nameBuffer = new StringBuilder(gsm.getPlayerName());
         this.animatedLogo = new AnimatedLogo();
         this.animatedBg = new AnimatedMenuBackground();
 
-        float nameWidth = 380f;
-        float nameHeight = 50f;
-        float nameX = (WorldConfig.WORLD_WIDTH - nameWidth) / 2f;
-        float nameY = WorldConfig.WORLD_HEIGHT * 0.55f;
-        this.nameFieldBounds = new Rectangle(nameX, nameY, nameWidth, nameHeight);
+        float screenW = WorldConfig.WORLD_WIDTH;
+
+        float accWidth = 380f;
+        float accHeight = 48f;
+        this.accountButtonBounds = new Rectangle((screenW - accWidth) / 2f, 396f, accWidth, accHeight);
 
         float playWidth = 260f;
-        float playHeight = 58f;
-        float playX = (WorldConfig.WORLD_WIDTH - playWidth) / 2f;
-        float playY = WorldConfig.WORLD_HEIGHT * 0.42f;
-        this.playButtonBounds = new Rectangle(playX, playY, playWidth, playHeight);
+        float playHeight = 52f;
+        this.playButtonBounds = new Rectangle((screenW - playWidth) / 2f, 330f, playWidth, playHeight);
 
         float lbWidth = 300f;
-        float lbHeight = 54f;
-        float lbX = (WorldConfig.WORLD_WIDTH - lbWidth) / 2f;
-        float lbY = WorldConfig.WORLD_HEIGHT * 0.305f;
-        this.leaderboardButtonBounds = new Rectangle(lbX, lbY, lbWidth, lbHeight);
+        float lbHeight = 50f;
+        this.leaderboardButtonBounds = new Rectangle((screenW - lbWidth) / 2f, 266f, lbWidth, lbHeight);
 
-        Gdx.input.setInputProcessor(new InputAdapter() {
-            @Override
-            public boolean keyTyped(char character) {
-                if (!editingName || animatedLogo.isExiting() || gsm.isTransitioning()) {
-                    return false;
-                }
-                if (character == '\b') {
-                    if (nameBuffer.length() > 0) {
-                        nameBuffer.deleteCharAt(nameBuffer.length() - 1);
-                        AudioManager.getInstance().play(SoundType.UI_TYPE, 0.35f, 0.08f);
-                    }
-                    return true;
-                }
-                if (character == '\r' || character == '\n') {
-                    finishEditingName(true);
-                    AudioManager.getInstance().play(SoundType.UI_CONFIRM, 0.55f, 0.03f);
-                    return true;
-                }
-                if (isAllowedNameChar(character) && nameBuffer.length() < MAX_NAME_LENGTH) {
-                    nameBuffer.append(character);
-                    AudioManager.getInstance().play(SoundType.UI_TYPE, 0.35f, 0.08f);
-                }
-                return true;
-            }
-        });
+        float srvWidth = 300f;
+        float srvHeight = 44f;
+        this.serverButtonBounds = new Rectangle((screenW - srvWidth) / 2f, 208f, srvWidth, srvHeight);
 
         AudioManager.getInstance().playMenuBgm();
-    }
-
-    private boolean isAllowedNameChar(char c) {
-        return Character.isLetterOrDigit(c) || c == ' ' || c == '_' || c == '-';
-    }
-
-    private void startEditingName() {
-        editingName = true;
-        cursorTimer = 0f;
-    }
-
-    private void finishEditingName(boolean blockFrameConfirm) {
-        editingName = false;
-        if (blockFrameConfirm) {
-            justFinishedEditing = true;
-        }
-        String cleaned = nameBuffer.toString().trim();
-        if (cleaned.isEmpty()) {
-            cleaned = "Player";
-        }
-        nameBuffer.setLength(0);
-        nameBuffer.append(cleaned);
-        gsm.setPlayerName(cleaned);
     }
 
     @Override
     public void update(float dt) {
         animatedBg.update(dt, gsm.getMouseWorldPos());
         animatedLogo.update(dt);
+        if (playNoticeTimer > 0f) {
+            playNoticeTimer = Math.max(0f, playNoticeTimer - dt);
+            if (playNoticeTimer <= 0f) {
+                playNotice = null;
+            }
+        }
 
         if (animatedLogo.isExiting()) {
             if (animatedLogo.isExitFinished() && !gsm.isTransitioning()) {
@@ -143,36 +99,11 @@ public class MenuState extends GameState {
             return;
         }
 
-        if (justFinishedEditing) {
-            justFinishedEditing = false;
-            return;
-        }
-
         Vector2 mouse = gsm.getMouseWorldPos();
-        boolean hoveredName = nameFieldBounds.contains(mouse.x, mouse.y);
+        boolean hoveredAccount = accountButtonBounds.contains(mouse.x, mouse.y);
         boolean hoveredPlay = playButtonBounds.contains(mouse.x, mouse.y);
         boolean hoveredLeaderboard = leaderboardButtonBounds.contains(mouse.x, mouse.y);
-
-        if (editingName) {
-            cursorTimer += dt;
-            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-                finishEditingName(true);
-                AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
-                return;
-            }
-            if (Gdx.input.justTouched()) {
-                if (hoveredName) {
-                    return;
-                }
-                finishEditingName(false);
-                if (!hoveredPlay && !hoveredLeaderboard) {
-                    AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
-                    return;
-                }
-            } else {
-                return;
-            }
-        }
+        boolean hoveredServer = serverButtonBounds.contains(mouse.x, mouse.y);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
             selectedOption = (selectedOption - 1 + OPTION_COUNT) % OPTION_COUNT;
@@ -182,8 +113,8 @@ public class MenuState extends GameState {
             AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         }
 
-        if (hoveredName && !wasHoveredName) {
-            selectedOption = OPTION_NAME;
+        if (hoveredAccount && !wasHoveredAccount) {
+            selectedOption = OPTION_ACCOUNT;
             AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         } else if (hoveredPlay && !wasHoveredPlay) {
             selectedOption = OPTION_PLAY;
@@ -191,40 +122,62 @@ public class MenuState extends GameState {
         } else if (hoveredLeaderboard && !wasHoveredLeaderboard) {
             selectedOption = OPTION_LEADERBOARD;
             AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
+        } else if (hoveredServer && !wasHoveredServer) {
+            selectedOption = OPTION_SERVER;
+            AudioManager.getInstance().play(SoundType.UI_HOVER, 0.35f, 0.05f);
         }
 
-        wasHoveredName = hoveredName;
+        wasHoveredAccount = hoveredAccount;
         wasHoveredPlay = hoveredPlay;
         wasHoveredLeaderboard = hoveredLeaderboard;
+        wasHoveredServer = hoveredServer;
 
-        boolean clicked = (hoveredName || hoveredPlay || hoveredLeaderboard) && Gdx.input.justTouched();
+        boolean clicked = (hoveredAccount || hoveredPlay || hoveredLeaderboard || hoveredServer)
+            && Gdx.input.justTouched();
         boolean confirmed = Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
             || Gdx.input.isKeyJustPressed(Input.Keys.Z);
 
         if (clicked || confirmed) {
             if (clicked) {
-                if (hoveredName) selectedOption = OPTION_NAME;
+                if (hoveredAccount) selectedOption = OPTION_ACCOUNT;
                 else if (hoveredPlay) selectedOption = OPTION_PLAY;
                 else if (hoveredLeaderboard) selectedOption = OPTION_LEADERBOARD;
+                else if (hoveredServer) selectedOption = OPTION_SERVER;
             }
 
-            if (selectedOption == OPTION_NAME) {
+            if (selectedOption == OPTION_ACCOUNT) {
                 AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
-                startEditingName();
+                if (gsm.isLoggedIn()) {
+                    gsm.clearAuthSession();
+                } else {
+                    gsm.transitionTo(
+                        new AuthState(gsm),
+                        ScreenTransition.Style.ABYSS_FADE,
+                        0.30f,
+                        0.30f
+                    );
+                }
             } else if (selectedOption == OPTION_PLAY) {
-                AudioManager.getInstance().play(SoundType.UI_PLAY_START, 0.80f, 0.02f);
-                AudioManager.getInstance().fadeOutBgm(0.65f);
-                gsm.setPlayerName(nameBuffer.toString());
-                animatedLogo.startExit();
-            } else {
+                if (!gsm.isLoggedIn()) {
+                    AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
+                    playNotice = "Please login or register first!";
+                    playNoticeTimer = 3.0f;
+                } else {
+                    AudioManager.getInstance().play(SoundType.UI_PLAY_START, 0.80f, 0.02f);
+                    AudioManager.getInstance().fadeOutBgm(0.65f);
+                    animatedLogo.startExit();
+                }
+            } else if (selectedOption == OPTION_LEADERBOARD) {
                 AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
-                gsm.setPlayerName(nameBuffer.toString());
                 gsm.transitionTo(
                     new LeaderboardState(gsm),
                     ScreenTransition.Style.ABYSS_FADE,
                     0.30f,
                     0.30f
                 );
+            } else {
+                AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
+                gsm.toggleBackendMode();
             }
         }
     }
@@ -239,12 +192,14 @@ public class MenuState extends GameState {
 
         if (ui.btnNormalPatch == null) {
             shape.begin(ShapeRenderer.ShapeType.Filled);
-            shape.setColor((editingName || selectedOption == OPTION_NAME) ? Color.GOLD : Color.DARK_GRAY);
-            shape.rect(nameFieldBounds.x, nameFieldBounds.y, nameFieldBounds.width, nameFieldBounds.height);
+            shape.setColor(selectedOption == OPTION_ACCOUNT ? Color.GOLD : Color.DARK_GRAY);
+            shape.rect(accountButtonBounds.x, accountButtonBounds.y, accountButtonBounds.width, accountButtonBounds.height);
             shape.setColor(selectedOption == OPTION_PLAY ? Color.GOLD : Color.ROYAL);
             shape.rect(playButtonBounds.x, playButtonBounds.y, playButtonBounds.width, playButtonBounds.height);
             shape.setColor(selectedOption == OPTION_LEADERBOARD ? Color.GOLD : Color.ROYAL);
             shape.rect(leaderboardButtonBounds.x, leaderboardButtonBounds.y, leaderboardButtonBounds.width, leaderboardButtonBounds.height);
+            shape.setColor(selectedOption == OPTION_SERVER ? Color.GOLD : Color.DARK_GRAY);
+            shape.rect(serverButtonBounds.x, serverButtonBounds.y, serverButtonBounds.width, serverButtonBounds.height);
             shape.end();
         }
 
@@ -265,27 +220,26 @@ public class MenuState extends GameState {
             titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.77f);
         }
 
-        // 2. Kotak Input Nama Player
-        boolean nameHighlighted = editingName || selectedOption == OPTION_NAME;
-        String cursor = (editingName && ((int) (cursorTimer * 2.2f) % 2 == 0)) ? "|" : "";
-        String nameDisplay = "NAME: " + nameBuffer + cursor;
-        drawMenuButton(batch, fonts.bodyFont, ui, nameDisplay, nameFieldBounds, nameHighlighted, uiAlpha);
+        // 2. Tombol Akun (Login / Register atau Logout)
+        String accountLabel = gsm.isLoggedIn()
+            ? "LOGOUT (" + gsm.getPlayerName() + ")"
+            : "LOGIN / REGISTER";
+        drawMenuButton(batch, fonts.bodyFont, ui, accountLabel, accountButtonBounds, selectedOption == OPTION_ACCOUNT, uiAlpha);
 
-        if (editingName) {
-            String editHint = "Type name, press Enter";
-            layout.setText(fonts.smallFont, editHint);
-            fonts.smallFont.setColor(0.96f, 0.66f, 0.38f, uiAlpha);
-            fonts.smallFont.draw(
-                batch,
-                editHint,
-                (screenW - layout.width) / 2f,
-                nameFieldBounds.y + nameFieldBounds.height + 22f
-            );
-        }
-
-        // 3. Tombol PLAY & LEADERBOARD dengan NinePatch
+        // 3. Tombol PLAY, LEADERBOARD & SERVER MODE
         drawMenuButton(batch, fonts.buttonFont, ui, "PLAY", playButtonBounds, selectedOption == OPTION_PLAY, uiAlpha);
         drawMenuButton(batch, fonts.buttonFont, ui, "LEADERBOARD", leaderboardButtonBounds, selectedOption == OPTION_LEADERBOARD, uiAlpha);
+
+        ScoreboardFacade.BackendMode mode = gsm.getScoreboard().getMode();
+        String serverLabel = "SERVER: " + mode.getDisplayName();
+        drawMenuButton(batch, fonts.smallFont, ui, serverLabel, serverButtonBounds, selectedOption == OPTION_SERVER, uiAlpha);
+
+        if (playNotice != null && playNoticeTimer > 0f) {
+            float fadeAlpha = Math.min(1f, playNoticeTimer / 0.6f) * uiAlpha;
+            layout.setText(fonts.smallFont, playNotice);
+            fonts.smallFont.setColor(1.0f, 0.48f, 0.44f, fadeAlpha);
+            fonts.smallFont.draw(batch, playNotice, (screenW - layout.width) / 2f, 176f);
+        }
 
         // 4. Panduan Kontrol dengan Ikon Keycap
         drawControlsBar(batch, fonts.smallFont, ui, screenW, screenH * 0.15f, uiAlpha);
@@ -400,9 +354,6 @@ public class MenuState extends GameState {
 
     @Override
     public void dispose() {
-        if (editingName) {
-            finishEditingName(false);
-        }
         animatedBg.dispose();
         Gdx.input.setInputProcessor(null);
     }

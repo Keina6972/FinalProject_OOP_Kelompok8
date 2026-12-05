@@ -170,7 +170,7 @@ public class LeaderboardState extends GameState {
         // Layer 3: Judul, isi tabel, dan tombol gothic
         batch.begin();
 
-        String title = "LEADERBOARD";
+        String title = "LEADERBOARD (" + gsm.getScoreboard().getMode().getDisplayName() + ")";
         layout.setText(fonts.titleFont, title);
         fonts.titleFont.setColor(GothicUI.ASHEN_SILVER);
         fonts.titleFont.draw(batch, title, (screenW - layout.width) / 2f, screenH * 0.875f);
