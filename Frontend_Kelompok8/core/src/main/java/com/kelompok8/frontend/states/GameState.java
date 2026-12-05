@@ -10,6 +10,9 @@ public abstract class GameState {
         this.gsm = gsm;
     }
 
+    public void onEnter() {
+    }
+
     public abstract void update(float dt);
     public abstract void render(SpriteBatch batch, ShapeRenderer shape);
     public abstract void dispose();

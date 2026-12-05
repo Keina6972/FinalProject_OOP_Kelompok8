@@ -7,7 +7,9 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.kelompok8.frontend.audio.AudioManager;
 import com.kelompok8.frontend.network.ScoreboardFacade;
+import com.kelompok8.frontend.ui.ScreenTransition;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 import java.util.Stack;
@@ -18,6 +20,7 @@ public class GameStateManager {
     private final Viewport viewport;
     private final Vector2 mouseWorldPos = new Vector2();
     private final ScoreboardFacade scoreboard;
+    private final ScreenTransition transition;
     private String playerName = "Player";
 
     public GameStateManager() {
@@ -26,6 +29,7 @@ public class GameStateManager {
         this.viewport = new FitViewport(WorldConfig.WORLD_WIDTH, WorldConfig.WORLD_HEIGHT, camera);
         this.viewport.apply(true);
         this.scoreboard = new ScoreboardFacade();
+        this.transition = new ScreenTransition();
     }
 
     public ScoreboardFacade getScoreboard() {
@@ -40,8 +44,15 @@ public class GameStateManager {
         this.playerName = (playerName == null || playerName.trim().isEmpty()) ? "Player" : playerName.trim();
     }
 
+    public boolean isTransitioning() {
+        return transition.isActive();
+    }
+
     public void push(GameState state) {
         states.push(state);
+        if (state != null) {
+            state.onEnter();
+        }
     }
 
     public void pop() {
@@ -51,10 +62,27 @@ public class GameStateManager {
     }
 
     public void setState(GameState state) {
+        transition.cancel();
+        swapStateImmediate(state);
+    }
+
+    public void transitionTo(GameState nextState) {
+        transitionTo(nextState, ScreenTransition.Style.ABYSS_FADE, 0.42f, 0.42f);
+    }
+
+    public void transitionTo(GameState nextState, ScreenTransition.Style style,
+                             float fadeOutDuration, float fadeInDuration) {
+        transition.start(nextState, style, fadeOutDuration, fadeInDuration);
+    }
+
+    private void swapStateImmediate(GameState state) {
         if (!states.isEmpty()) {
             states.pop().dispose();
         }
-        states.push(state);
+        if (state != null) {
+            states.push(state);
+            state.onEnter();
+        }
     }
 
     public void resize(int width, int height) {
@@ -72,6 +100,13 @@ public class GameStateManager {
     }
 
     public void update(float dt) {
+        AudioManager.getInstance().update(dt);
+        transition.update(dt);
+
+        if (transition.consumeReadyToSwap()) {
+            swapStateImmediate(transition.takeNextState());
+        }
+
         if (!states.isEmpty()) {
             states.peek().update(dt);
         }
@@ -86,9 +121,12 @@ public class GameStateManager {
         if (!states.isEmpty()) {
             states.peek().render(batch, shape);
         }
+
+        transition.render(shape);
     }
 
     public void dispose() {
+        transition.cancel();
         while (!states.isEmpty()) {
             states.pop().dispose();
         }

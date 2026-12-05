@@ -20,6 +20,11 @@ public class AudioManager {
     private float bgmVolume = 0.5f;
     private boolean muted = false;
 
+    private boolean fadingOutBgm = false;
+    private float bgmFadeTimer = 0f;
+    private float bgmFadeDuration = 0f;
+    private float bgmFadeStartVolume = 0f;
+
     private AudioManager() {
         this.sounds = new EnumMap<>(SoundType.class);
     }
@@ -75,6 +80,16 @@ public class AudioManager {
         );
     }
 
+    public void playCardSelectBgm() {
+        playFirstAvailableBgm(
+            true,
+            "audio/card_select.mp3",
+            "audio/card_select_bgm.mp3",
+            "audio/bgm_card_select.mp3",
+            "audio/card_select.ogg"
+        );
+    }
+
     public void playGameOverBgm() {
         playFirstAvailableBgm(
             true,
@@ -122,6 +137,7 @@ public class AudioManager {
     }
 
     public void stopBgm() {
+        fadingOutBgm = false;
         if (currentBgm != null) {
             currentBgm.stop();
             currentBgm.dispose();
@@ -153,6 +169,35 @@ public class AudioManager {
         this.muted = muted;
         if (currentBgm != null) {
             currentBgm.setVolume(muted ? 0f : bgmVolume);
+        }
+    }
+
+    public void fadeOutBgm(float duration) {
+        if (currentBgm == null || !currentBgm.isPlaying()) {
+            stopBgm();
+            return;
+        }
+        if (duration <= 0f) {
+            stopBgm();
+            return;
+        }
+        fadingOutBgm = true;
+        bgmFadeTimer = 0f;
+        bgmFadeDuration = duration;
+        bgmFadeStartVolume = muted ? 0f : bgmVolume;
+    }
+
+    public void update(float dt) {
+        if (!fadingOutBgm || currentBgm == null) {
+            return;
+        }
+        bgmFadeTimer += dt;
+        float progress = MathUtils.clamp(bgmFadeTimer / bgmFadeDuration, 0f, 1f);
+        float currentVol = muted ? 0f : bgmFadeStartVolume * (1f - progress);
+        currentBgm.setVolume(currentVol);
+
+        if (progress >= 1f) {
+            stopBgm();
         }
     }
 

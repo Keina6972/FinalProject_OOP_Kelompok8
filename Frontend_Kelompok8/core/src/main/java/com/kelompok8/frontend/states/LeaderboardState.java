@@ -15,6 +15,7 @@ import com.kelompok8.frontend.network.ScoreEntry;
 import com.kelompok8.frontend.ui.AnimatedMenuBackground;
 import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.GothicUI;
+import com.kelompok8.frontend.ui.ScreenTransition;
 import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.WorldConfig;
 
@@ -89,9 +90,18 @@ public class LeaderboardState extends GameState {
     public void update(float dt) {
         animatedBg.update(dt, gsm.getMouseWorldPos());
 
+        if (gsm.isTransitioning()) {
+            return;
+        }
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
-            gsm.setState(new MenuState(gsm));
+            gsm.transitionTo(
+                new MenuState(gsm),
+                ScreenTransition.Style.ABYSS_FADE,
+                0.30f,
+                0.30f
+            );
             return;
         }
 
@@ -125,7 +135,12 @@ public class LeaderboardState extends GameState {
 
             if (selectedOption == 0) {
                 AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
-                gsm.setState(new MenuState(gsm));
+                gsm.transitionTo(
+                    new MenuState(gsm),
+                    ScreenTransition.Style.ABYSS_FADE,
+                    0.30f,
+                    0.30f
+                );
             } else if (!loading) {
                 AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
                 loadLeaderboard();
@@ -211,7 +226,6 @@ public class LeaderboardState extends GameState {
             boolean isCurrentPlayer = currentPlayer != null && !currentPlayer.isEmpty()
                 && rawName.equalsIgnoreCase(currentPlayer.trim());
 
-            // Rank #1 pakai Lantern Amber, nama player sendiri pakai Crimson Rose, lainnya Ashen Silver
             Color rowColor;
             if (isCurrentPlayer) {
                 rowColor = GothicUI.CRIMSON_ROSE;

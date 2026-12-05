@@ -14,14 +14,17 @@ public class UIAssets {
     private Texture tilesheetTex;
     private Texture keyboardTex;
     private Texture penanceBtnTex;
+    private Texture penanceCardTex;
     public Texture mainMenuBg;
+    public Texture cardSelectBg;
     public Texture gameOverBg;
     public Texture gameLogo;
 
-    // Button & Card Frame NinePatches
+    // Button & Card Frame Assets
     public NinePatch btnNormalPatch;
     public NinePatch btnHoverPatch;
     public NinePatch cardFramePatch;
+    public TextureRegion cardFrameRegion;
 
     // Health Bar NinePatches (dari 32x32-Tilesheet.png)
     public NinePatch hpFramePatch;
@@ -52,6 +55,7 @@ public class UIAssets {
         tilesheetTex = loadTextureSafe("ui/32x32-Tilesheet.png");
         keyboardTex = loadTextureSafe("ui/kb_light_all.png");
         mainMenuBg = loadTextureSafe("ui/main_menu.jpeg");
+        cardSelectBg = loadTextureSmooth("ui/card_select_bg.jpeg");
         gameOverBg = loadTextureSafe("ui/game_over.png");
         gameLogo = loadTextureSmooth("ui/game_logo.png");
 
@@ -60,6 +64,8 @@ public class UIAssets {
             btnNormalPatch = customBtn;
             btnHoverPatch = customBtn;
         }
+
+        loadCustomCardFrame("ui/card_penance.png");
 
         if (tilesheetTex != null) {
             TextureRegion cardRegion = new TextureRegion(tilesheetTex, 0, 0, 96, 96);
@@ -101,6 +107,48 @@ public class UIAssets {
             keyDown = getKeyIcon(12, 14);
             keyRight = getKeyIcon(12, 15);
         }
+    }
+
+    private void loadCustomCardFrame(String path) {
+        if (!Gdx.files.internal(path).exists()) {
+            return;
+        }
+
+        penanceCardTex = new Texture(Gdx.files.internal(path));
+        penanceCardTex.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
+        Pixmap pixmap = new Pixmap(Gdx.files.internal(path));
+        int w = pixmap.getWidth();
+        int h = pixmap.getHeight();
+        int minX = w, minY = h, maxX = 0, maxY = 0;
+
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int alpha = pixmap.getPixel(x, y) & 0x000000ff;
+                if (alpha > 20) {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        pixmap.dispose();
+
+        if (minX > maxX || minY > maxY) {
+            minX = 0;
+            minY = 0;
+            maxX = w - 1;
+            maxY = h - 1;
+        }
+
+        cardFrameRegion = new TextureRegion(
+            penanceCardTex,
+            minX,
+            minY,
+            maxX - minX + 1,
+            maxY - minY + 1
+        );
     }
 
     private NinePatch loadCustomButtonPatch(String path, float targetHeight) {
@@ -195,7 +243,9 @@ public class UIAssets {
         if (tilesheetTex != null) tilesheetTex.dispose();
         if (keyboardTex != null) keyboardTex.dispose();
         if (penanceBtnTex != null) penanceBtnTex.dispose();
+        if (penanceCardTex != null) penanceCardTex.dispose();
         if (mainMenuBg != null) mainMenuBg.dispose();
+        if (cardSelectBg != null) cardSelectBg.dispose();
         if (gameOverBg != null) gameOverBg.dispose();
         if (gameLogo != null) gameLogo.dispose();
     }

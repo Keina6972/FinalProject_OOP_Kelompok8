@@ -17,6 +17,7 @@ import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.ui.AnimatedLogo;
 import com.kelompok8.frontend.ui.AnimatedMenuBackground;
 import com.kelompok8.frontend.ui.FontManager;
+import com.kelompok8.frontend.ui.ScreenTransition;
 import com.kelompok8.frontend.ui.UIAssets;
 import com.kelompok8.frontend.utils.WorldConfig;
 
@@ -72,7 +73,7 @@ public class MenuState extends GameState {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override
             public boolean keyTyped(char character) {
-                if (!editingName || animatedLogo.isExiting()) {
+                if (!editingName || animatedLogo.isExiting() || gsm.isTransitioning()) {
                     return false;
                 }
                 if (character == '\b') {
@@ -127,10 +128,18 @@ public class MenuState extends GameState {
         animatedLogo.update(dt);
 
         if (animatedLogo.isExiting()) {
-            if (animatedLogo.isExitFinished()) {
-                AudioManager.getInstance().stopBgm();
-                gsm.setState(new PlayState(gsm));
+            if (animatedLogo.isExitFinished() && !gsm.isTransitioning()) {
+                gsm.transitionTo(
+                    new PlayState(gsm),
+                    ScreenTransition.Style.ABYSS_FADE,
+                    0.45f,
+                    0.45f
+                );
             }
+            return;
+        }
+
+        if (gsm.isTransitioning()) {
             return;
         }
 
@@ -204,12 +213,18 @@ public class MenuState extends GameState {
                 startEditingName();
             } else if (selectedOption == OPTION_PLAY) {
                 AudioManager.getInstance().play(SoundType.UI_PLAY_START, 0.80f, 0.02f);
+                AudioManager.getInstance().fadeOutBgm(0.65f);
                 gsm.setPlayerName(nameBuffer.toString());
                 animatedLogo.startExit();
             } else {
                 AudioManager.getInstance().play(SoundType.UI_CLICK, 0.60f, 0.03f);
                 gsm.setPlayerName(nameBuffer.toString());
-                gsm.setState(new LeaderboardState(gsm));
+                gsm.transitionTo(
+                    new LeaderboardState(gsm),
+                    ScreenTransition.Style.ABYSS_FADE,
+                    0.30f,
+                    0.30f
+                );
             }
         }
     }
