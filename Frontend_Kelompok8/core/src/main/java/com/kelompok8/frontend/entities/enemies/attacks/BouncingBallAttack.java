@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
@@ -129,6 +131,8 @@ public class BouncingBallAttack implements BossAttack {
 
             float dir = (vx >= 0f) ? 1f : -1f;
             vx = dir * MathUtils.random(MIN_VX, MAX_VX);
+
+            AudioManager.getInstance().play(SoundType.BOSS_SLAM);
 
             spawnShockwave(nextX + owner.getWidth() / 2f);
         }

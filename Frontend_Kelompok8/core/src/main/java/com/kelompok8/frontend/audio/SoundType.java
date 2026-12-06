@@ -20,7 +20,14 @@ public enum SoundType {
     // Card Audio
     UI_CARD_DEAL("audio/sfx/ui_card_deal.mp3"),
     UI_CARD_SELECT("audio/sfx/ui_card_select.mp3"),
-    UI_CARD_SLIDE("audio/sfx/ui_card_slide.mp3");
+    UI_CARD_SLIDE("audio/sfx/ui_card_slide.mp3"),
+
+    BOSS_SLASH("audio/sfx/boss_slash.wav"),
+    BOSS_SLAM("audio/sfx/boss_slam.wav"),
+    BOSS_DASH("audio/sfx/boss_dash.wav"),
+    BOSS_PILLAR("audio/sfx/boss_pillar.wav"),
+    BOSS_FIRE_ORB("audio/sfx/boss_fire_orb.wav"),
+    BOSS_BEAM("audio/sfx/boss_beam.wav");
 
     private final String path;
 

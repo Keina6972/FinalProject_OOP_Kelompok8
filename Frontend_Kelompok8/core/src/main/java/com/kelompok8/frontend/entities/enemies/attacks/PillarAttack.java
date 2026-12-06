@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
@@ -58,6 +60,8 @@ public class PillarAttack implements BossAttack {
     private static final float WAVE_INTERVAL = 1.5f;
     private static final float RECOVERY_TIME = 0.8f;
 
+    private static final float SOUND_LEAD_TIME = 0.25f;
+
     private static final String WARNING_ANIMATION = "pillar_warning";
     private static final String ERUPT_ANIMATION = "pillar_erupt";
     private static final String FADE_ANIMATION = "pillar_fade";
@@ -75,6 +79,8 @@ public class PillarAttack implements BossAttack {
         float progress = 0f;
 
         boolean hasDamagedTarget = false;
+
+        boolean hasPlayedSound = false;
 
         Pillar(float centerX, float delay) {
             this.centerX = centerX;
@@ -162,14 +168,28 @@ public class PillarAttack implements BossAttack {
         if (finished) return;
 
         boolean allDone = true;
+        boolean waveSoundTriggeredThisFrame = false;
 
         for (Pillar p : pillars) {
+            Phase prevPhase = p.phase;
 
             updatePillar(p, dt);
+
+            if (!p.hasPlayedSound && (
+                (p.phase == Phase.WARNING && p.timer <= SOUND_LEAD_TIME) ||
+                    p.phase == Phase.RISING
+            )) {
+                p.hasPlayedSound = true;
+                waveSoundTriggeredThisFrame = true;
+            }
 
             if (p.phase != Phase.DONE) {
                 allDone = false;
             }
+        }
+
+        if (waveSoundTriggeredThisFrame) {
+            AudioManager.getInstance().play(SoundType.BOSS_PILLAR);
         }
 
         if (allDone) {

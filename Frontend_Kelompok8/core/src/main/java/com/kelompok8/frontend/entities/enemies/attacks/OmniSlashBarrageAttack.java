@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
@@ -31,6 +33,9 @@ public class OmniSlashBarrageAttack implements BossAttack {
     private static final float DASH_GAP = 10f;
     private static final float SLASH_THICKNESS = 22f;
     private static final float DAMAGE = 15f;
+
+    private static final float BOSS_DRAW_HEIGHT = 165f;
+    private static final float BOSS_DRAW_WIDTH = BOSS_DRAW_HEIGHT * (266f / 175f);
 
     private static final Color TELEGRAPH_COLOR = new Color(0.45f, 0.04f, 0.08f, 1f);
     private static final Color SLASH_COLOR = Color.SCARLET;
@@ -95,6 +100,7 @@ public class OmniSlashBarrageAttack implements BossAttack {
                 if (timer <= 0f) {
                     phase = Phase.DASH_OUT;
                     elapsed = 0f;
+                    AudioManager.getInstance().play(SoundType.BOSS_DASH);
                 }
                 break;
 
@@ -196,6 +202,7 @@ public class OmniSlashBarrageAttack implements BossAttack {
                 if (s.timer <= 0f) {
                     s.striking = true;
                     s.timer = STRIKE_TIME;
+                    AudioManager.getInstance().play(SoundType.BOSS_DASH, 1.0f, 0.06f);
                 }
             } else {
                 if (!s.hasHit && target != null && target.isActive()) {
@@ -227,6 +234,7 @@ public class OmniSlashBarrageAttack implements BossAttack {
 
         phase = Phase.DASH_IN;
         elapsed = 0f;
+        AudioManager.getInstance().play(SoundType.BOSS_DASH);
     }
 
     @Override
@@ -257,7 +265,7 @@ public class OmniSlashBarrageAttack implements BossAttack {
     public void render(SpriteBatch batch) {
         if (phase == Phase.DONE || assets == null) return;
 
-        if (assets.getRegion("omni_slash_fx") != null) {
+        if (assets.getRegion("omni_slash_fx") != null || assets.getRegion("dash_above") != null) {
             hasSprite = true;
         }
 
@@ -265,25 +273,51 @@ public class OmniSlashBarrageAttack implements BossAttack {
             if (!s.striking) continue;
 
             float strikeElapsed = Math.max(0f, STRIKE_TIME - s.timer);
+            float dx = s.bx - s.ax;
+            float dy = s.by - s.ay;
+            float len = (float) Math.hypot(dx, dy);
+            if (len < 1f) continue;
+
+            float angleDeg = MathUtils.atan2(dy, dx) * MathUtils.radiansToDegrees;
+            float progress = 1f - MathUtils.clamp(s.timer / STRIKE_TIME, 0f, 1f);
+
+            TextureRegion dashTex = assets.getFrame("dash_above", strikeElapsed);
+            if (dashTex != null) {
+                float bossCenterX = MathUtils.lerp(s.ax, s.bx, progress);
+                float bossCenterY = MathUtils.lerp(s.ay, s.by, progress);
+
+                // Flip horizontal jika arah tebasan ke kiri agar boss menghadap arah dash & tidak terbalik
+                boolean movingRight = dx >= 0f;
+                float scaleX = movingRight ? 1f : -1f;
+                float bossRotation = movingRight ? angleDeg : angleDeg - 180f;
+
+                batch.draw(
+                    dashTex,
+                    bossCenterX - BOSS_DRAW_WIDTH / 2f,
+                    bossCenterY - BOSS_DRAW_HEIGHT / 2f,
+                    BOSS_DRAW_WIDTH / 2f,
+                    BOSS_DRAW_HEIGHT / 2f,
+                    BOSS_DRAW_WIDTH,
+                    BOSS_DRAW_HEIGHT,
+                    scaleX,
+                    1f,
+                    bossRotation
+                );
+            }
+
+            // Render efek garis tebasan di atas sprite boss
             TextureRegion slashTex = assets.getFrame("omni_slash_fx", strikeElapsed);
             if (slashTex != null) {
-                float dx = s.bx - s.ax;
-                float dy = s.by - s.ay;
-                float len = (float) Math.hypot(dx, dy);
-                if (len >= 1f) {
-                    float angleDeg = MathUtils.atan2(dy, dx) * MathUtils.radiansToDegrees;
-                    float progress = 1f - MathUtils.clamp(s.timer / STRIKE_TIME, 0f, 1f);
-                    float thickness = SLASH_THICKNESS * (1f - 0.45f * progress);
+                float thickness = SLASH_THICKNESS * (1f - 0.45f * progress);
 
-                    batch.draw(
-                        slashTex,
-                        s.ax, s.ay - thickness / 2f,
-                        0f, thickness / 2f,
-                        len, thickness,
-                        1f, 1f,
-                        angleDeg
-                    );
-                }
+                batch.draw(
+                    slashTex,
+                    s.ax, s.ay - thickness / 2f,
+                    0f, thickness / 2f,
+                    len, thickness,
+                    1f, 1f,
+                    angleDeg
+                );
             }
         }
     }

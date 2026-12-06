@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.attacks.BossAttack;
@@ -234,6 +236,7 @@ public class FireOrbAttack implements BossAttack {
             damage,
             movement
         );
+        AudioManager.getInstance().play(SoundType.BOSS_FIRE_ORB, 1.0f, 0.05f);
     }
 
 

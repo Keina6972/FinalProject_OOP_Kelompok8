@@ -1,6 +1,8 @@
 package com.kelompok8.frontend.entities.enemies.movements;
 
 import com.badlogic.gdx.math.MathUtils;
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.ai.AttackType;
@@ -75,6 +77,7 @@ public class DashAboveMovement implements BossMovement {
                     phase = Phase.DASH;
                     elapsed = 0f;
                     phaseTime = 0f;
+                    AudioManager.getInstance().play(SoundType.BOSS_DASH);
                 }
                 break;
 

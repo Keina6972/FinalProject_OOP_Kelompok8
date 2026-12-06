@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.Player;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.enemies.MiniBossA;
@@ -169,6 +171,7 @@ public class BeamAttack implements BossAttack {
                         phaseTime - dt < startupTime
                 ) {
                     setBossAnimation("beam_loop");
+                    AudioManager.getInstance().play(SoundType.BOSS_BEAM);
                 }
 
                 if (isHitboxActive()) {

@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
+import com.kelompok8.frontend.audio.AudioManager;
+import com.kelompok8.frontend.audio.SoundType;
 import com.kelompok8.frontend.entities.enemies.Boss2Assets;
 import com.kelompok8.frontend.entities.enemies.Enemy;
 import com.kelompok8.frontend.entities.Player;
@@ -64,7 +66,11 @@ public class SlashAttack implements BossAttack {
 
         switch (phase) {
             case WINDUP:
-                if (timer <= 0f) { phase = Phase.ACTIVE; timer = activeTime; }
+                if (timer <= 0f) {
+                    phase = Phase.ACTIVE;
+                    timer = activeTime;
+                    AudioManager.getInstance().play(SoundType.BOSS_SLASH);
+                }
                 break;
             case ACTIVE:
                 if (!hasHit && hitbox.overlaps(target.getBounds())) {
