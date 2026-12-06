@@ -1,5 +1,6 @@
 package com.kelompok8.frontend.entities.enemies.finalboss;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -136,11 +137,50 @@ public class FinalBossAssets {
         backgroundPhase2 = assetManager.loadTexture("FinalBossV2/BG_PhaseDuah.png");
         Texture platform = assetManager.loadTexture("FinalBossV1/Flatfromm.png");
 
-        int cropTop = 264;
-        int cropBottom = 668;
-        int cropHeight = cropBottom - cropTop;
-        int libGdxY = platform.getHeight() - cropBottom;
-        platformRegion = new TextureRegion(platform, 0, libGdxY, platform.getWidth(), cropHeight);
+        if (!platform.getTextureData().isPrepared()) {
+            platform.getTextureData().prepare();
+        }
+        Pixmap pixmap = platform.getTextureData().consumePixmap();
+
+        int width = pixmap.getWidth();
+        int height = pixmap.getHeight();
+        int topY = 0;
+        int bottomY = height - 1;
+
+        for (int y = 0; y < height; y++) {
+            boolean rowHasPixel = false;
+            for (int x = 0; x < width; x++) {
+                if ((pixmap.getPixel(x, y) & 0x000000ff) > 10) {
+                    rowHasPixel = true;
+                    break;
+                }
+            }
+            if (rowHasPixel) {
+                topY = y;
+                break;
+            }
+        }
+
+        for (int y = height - 1; y >= topY; y--) {
+            boolean rowHasPixel = false;
+            for (int x = 0; x < width; x++) {
+                if ((pixmap.getPixel(x, y) & 0x000000ff) > 10) {
+                    rowHasPixel = true;
+                    break;
+                }
+            }
+            if (rowHasPixel) {
+                bottomY = y;
+                break;
+            }
+        }
+
+        if (platform.getTextureData().disposePixmap()) {
+            pixmap.dispose();
+        }
+
+        int cropHeight = Math.max(1, bottomY - topY + 1);
+        platformRegion = new TextureRegion(platform, 0, topY, width, cropHeight);
     }
 
     private void aliasAnimation(String alias, String sourceKey) {

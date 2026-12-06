@@ -509,9 +509,9 @@ public class PlayState extends GameState {
                 batch.draw(
                     arenaPlatform,
                     0f,
-                    WorldConfig.GROUND_Y - platformHeight,
+                    0f,
                     WorldConfig.WORLD_WIDTH,
-                    platformHeight
+                    WorldConfig.GROUND_Y
                 );
             }
         }
