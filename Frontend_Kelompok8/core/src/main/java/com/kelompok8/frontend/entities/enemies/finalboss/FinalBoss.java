@@ -17,8 +17,8 @@ public class FinalBoss extends Enemy {
     // CONFIGURATION
     // ==================================================
 
-    private static final float PHASE1_HP = 1000f;
-    private static final float PHASE2_HP = 150f;
+    private static final float PHASE1_HP = 1500f;
+    private static final float PHASE2_HP = 1500f;
 
     private static final float BOSS_WIDTH = 150f;
     private static final float BOSS_HEIGHT = 180f;

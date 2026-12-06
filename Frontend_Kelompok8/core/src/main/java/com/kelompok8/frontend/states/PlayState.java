@@ -115,7 +115,6 @@ public class PlayState extends GameState {
             throw new IllegalArgumentException("Phase 2 hanya dapat dimulai pada Stage 3.");
         }
 
-
         this.playerStats = playerStats;
         this.stage = stage;
         this.startPhase2 = startPhase2;
@@ -509,7 +508,7 @@ public class PlayState extends GameState {
             enemy.render(shape);
         }
 
-        if (ui.hpFramePatch == null) {
+        if (ui.hpBarFrameRegion == null && ui.hpFramePatch == null) {
             float hpRatio = Math.max(0f, player.getHp() / player.getMaxHp());
             shape.setColor(Color.DARK_GRAY);
             shape.rect(14f, WorldConfig.WORLD_HEIGHT - 36f, 180f, 16f);
@@ -520,14 +519,6 @@ public class PlayState extends GameState {
         if (boss != null && boss.isActive()) {
             shape.setColor(boss.getCurrentPhase() == 1 ? Color.WHITE : Color.ORANGE);
             shape.rect(14f, WorldConfig.WORLD_HEIGHT - 54f, 100f, 8f);
-        }
-
-        if (finalBoss != null && finalBoss.isActive()) {
-            float hpRatio = Math.max(0f, finalBoss.getHp() / finalBoss.getMaxHp());
-            shape.setColor(Color.DARK_GRAY);
-            shape.rect(WorldConfig.WORLD_WIDTH / 2f - 250f, WorldConfig.WORLD_HEIGHT - 45f, 500f, 14f);
-            shape.setColor(startPhase2 ? Color.ORANGE : Color.PURPLE);
-            shape.rect(WorldConfig.WORLD_WIDTH / 2f - 250f, WorldConfig.WORLD_HEIGHT - 45f, 500f * hpRatio, 14f);
         }
 
         shape.end();
@@ -716,6 +707,25 @@ public class PlayState extends GameState {
         font.setColor(GothicUI.LANTERN_AMBER);
         layout.setText(font, stageText);
         font.draw(batch, stageText, WorldConfig.WORLD_WIDTH - layout.width - 20f, WorldConfig.WORLD_HEIGHT - 20f);
+
+        // Final Boss HP berada di baris terpisah di bawah HUD player,
+        // mengikuti rasio asli asset boss_hp_bar_penance.png agar tidak gepeng.
+        if (finalBoss != null && finalBoss.isActive()) {
+            float bossBarW = 640f;
+            float bossBarH = bossBarW / ui.getBossHpBarAspectRatio();
+            float bossBarX = (WorldConfig.WORLD_WIDTH - bossBarW) / 2f;
+            float bossBarY = WorldConfig.WORLD_HEIGHT - 152f;
+            ui.drawFinalBossHealthBar(
+                batch,
+                bossBarX,
+                bossBarY,
+                bossBarW,
+                bossBarH,
+                finalBoss.getHp(),
+                finalBoss.getMaxHp(),
+                startPhase2
+            );
+        }
     }
 
     @Override

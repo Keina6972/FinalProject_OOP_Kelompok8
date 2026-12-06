@@ -12,11 +12,31 @@ import com.badlogic.gdx.math.MathUtils;
 public class UIAssets {
     private static UIAssets instance;
 
+    private static final Color PLAYER_HP_FILL = new Color(0.72f, 0.10f, 0.14f, 1f);
+    private static final Color PLAYER_HP_HIGHLIGHT = new Color(0.95f, 0.28f, 0.26f, 0.92f);
+    private static final Color BOSS_PHASE1_FILL = new Color(0.58f, 0.12f, 0.86f, 1f);
+    private static final Color BOSS_PHASE1_HIGHLIGHT = new Color(0.82f, 0.42f, 1.00f, 0.88f);
+    private static final Color BOSS_PHASE2_FILL = new Color(0.90f, 0.24f, 0.16f, 1f);
+    private static final Color BOSS_PHASE2_HIGHLIGHT = new Color(1.00f, 0.52f, 0.30f, 0.88f);
+
+    // Inner opening untuk hp_bar_penance.png (Player HUD)
+    private static final float PLAYER_BAR_INNER_X = 0.122f;
+    private static final float PLAYER_BAR_INNER_Y = 0.28f;
+    private static final float PLAYER_BAR_INNER_W = 0.756f;
+    private static final float PLAYER_BAR_INNER_H = 0.45f;
+
+    // Inner opening untuk boss_hp_bar_penance.png (Final Boss HUD)
+    private static final float BOSS_BAR_INNER_X = 0.150f;
+    private static final float BOSS_BAR_INNER_Y = 0.26f;
+    private static final float BOSS_BAR_INNER_W = 0.720f;
+    private static final float BOSS_BAR_INNER_H = 0.50f;
+
     private Texture tilesheetTex;
     private Texture keyboardTex;
     private Texture penanceBtnTex;
     private Texture penanceCardTex;
     private Texture penanceHpBarTex;
+    private Texture penanceBossHpBarTex;
     private Texture penanceWeaponBadgeTex;
     private Texture solidPixelTex;
     private TextureRegion solidPixelRegion;
@@ -33,6 +53,7 @@ public class UIAssets {
     public NinePatch cardFramePatch;
     public TextureRegion cardFrameRegion;
     public TextureRegion hpBarFrameRegion;
+    public TextureRegion bossHpBarFrameRegion;
     public TextureRegion weaponBadgeRegion;
 
     // Health Bar NinePatches (fallback dari 32x32-Tilesheet.png)
@@ -88,6 +109,9 @@ public class UIAssets {
 
         penanceHpBarTex = loadTextureSmooth("ui/hp_bar_penance.png");
         hpBarFrameRegion = cropOpaqueRegion(penanceHpBarTex, "ui/hp_bar_penance.png");
+
+        penanceBossHpBarTex = loadTextureSmooth("ui/boss_hp_bar_penance.png");
+        bossHpBarFrameRegion = cropOpaqueRegion(penanceBossHpBarTex, "ui/boss_hp_bar_penance.png");
 
         penanceWeaponBadgeTex = loadTextureSmooth("ui/weapon_badge_penance.png");
         weaponBadgeRegion = cropOpaqueRegion(penanceWeaponBadgeTex, "ui/weapon_badge_penance.png");
@@ -191,34 +215,26 @@ public class UIAssets {
         return patch;
     }
 
+    public float getBossHpBarAspectRatio() {
+        TextureRegion region = (bossHpBarFrameRegion != null) ? bossHpBarFrameRegion : hpBarFrameRegion;
+        if (region != null && region.getRegionHeight() > 0) {
+            return (float) region.getRegionWidth() / (float) region.getRegionHeight();
+        }
+        return 8f;
+    }
+
     public void drawHealthBar(SpriteBatch batch, float x, float y, float width, float height,
                               float currentHp, float maxHp) {
         float ratio = (maxHp > 0f) ? MathUtils.clamp(currentHp / maxHp, 0f, 1f) : 0f;
 
         if (hpBarFrameRegion != null && solidPixelRegion != null) {
-            float padX = width * 0.122f;
-            float slotY = y + height * 0.28f;
-            float innerMaxW = width - (padX * 2f);
-            float slotH = height * 0.37f;
-
-            // Latar obsidian gelap di dalam slot bar
-            batch.setColor(0.06f, 0.04f, 0.06f, 0.95f);
-            batch.draw(solidPixelRegion, x + padX, slotY, innerMaxW, slotH);
-
-            // Isi HP blood crimson + kilau merah terang di bagian atas bar
-            if (ratio > 0f) {
-                float fillW = Math.max(3f, innerMaxW * ratio);
-
-                batch.setColor(0.68f, 0.08f, 0.11f, 1f);
-                batch.draw(solidPixelRegion, x + padX, slotY, fillW, slotH);
-
-                batch.setColor(0.92f, 0.20f, 0.22f, 0.90f);
-                batch.draw(solidPixelRegion, x + padX, slotY + slotH * 0.44f, fillW, slotH * 0.42f);
-            }
-
-            // Frame besi gothic dirender di atas fill agar tepiannya rapi
-            batch.setColor(Color.WHITE);
-            batch.draw(hpBarFrameRegion, x, y, width, height);
+            drawOrnateHealthBar(
+                batch, hpBarFrameRegion,
+                x, y, width, height,
+                PLAYER_BAR_INNER_X, PLAYER_BAR_INNER_Y,
+                PLAYER_BAR_INNER_W, PLAYER_BAR_INNER_H,
+                ratio, PLAYER_HP_FILL, PLAYER_HP_HIGHLIGHT
+            );
             return;
         }
 
@@ -230,10 +246,84 @@ public class UIAssets {
             float padY = 6f;
             float innerMaxW = width - (padX * 2f);
             float innerH = height - (padY * 2f);
-            float fillW = Math.max(8f, innerMaxW * ratio);
-
+            float fillW = Math.max(1f, innerMaxW * ratio);
             hpFillRedPatch.draw(batch, x + padX, y + padY, fillW, innerH);
         }
+    }
+
+    public void drawFinalBossHealthBar(SpriteBatch batch, float x, float y,
+                                       float width, float height,
+                                       float currentHp, float maxHp,
+                                       boolean phase2) {
+        if (solidPixelRegion == null) return;
+
+        float ratio = (maxHp > 0f) ? MathUtils.clamp(currentHp / maxHp, 0f, 1f) : 0f;
+        Color fillColor = phase2 ? BOSS_PHASE2_FILL : BOSS_PHASE1_FILL;
+        Color highlightColor = phase2 ? BOSS_PHASE2_HIGHLIGHT : BOSS_PHASE1_HIGHLIGHT;
+
+        if (bossHpBarFrameRegion != null) {
+            drawOrnateHealthBar(
+                batch, bossHpBarFrameRegion,
+                x, y, width, height,
+                BOSS_BAR_INNER_X, BOSS_BAR_INNER_Y,
+                BOSS_BAR_INNER_W, BOSS_BAR_INNER_H,
+                ratio, fillColor, highlightColor
+            );
+            return;
+        }
+
+        if (hpBarFrameRegion != null) {
+            drawOrnateHealthBar(
+                batch, hpBarFrameRegion,
+                x, y, width, height,
+                PLAYER_BAR_INNER_X, PLAYER_BAR_INNER_Y,
+                PLAYER_BAR_INNER_W, PLAYER_BAR_INNER_H,
+                ratio, fillColor, highlightColor
+            );
+            return;
+        }
+
+        float fallbackInset = width * 0.10f;
+        float fallbackY = y + height * 0.30f;
+        float fallbackH = height * 0.36f;
+        float fallbackW = width - fallbackInset * 2f;
+        batch.setColor(0.10f, 0.08f, 0.12f, 1f);
+        batch.draw(solidPixelRegion, x + fallbackInset, fallbackY, fallbackW, fallbackH);
+        if (ratio > 0f) {
+            batch.setColor(fillColor);
+            batch.draw(solidPixelRegion, x + fallbackInset, fallbackY, fallbackW * ratio, fallbackH);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private void drawOrnateHealthBar(SpriteBatch batch, TextureRegion frameRegion,
+                                     float x, float y, float width, float height,
+                                     float innerXRatio, float innerYRatio,
+                                     float innerWRatio, float innerHRatio,
+                                     float ratio, Color fillColor, Color highlightColor) {
+        float slotX = x + width * innerXRatio;
+        float slotY = y + height * innerYRatio;
+        float slotW = width * innerWRatio;
+        float slotH = height * innerHRatio;
+
+        // Obsidian track di balik isi health
+        batch.setColor(0.055f, 0.035f, 0.065f, 0.98f);
+        batch.draw(solidPixelRegion, slotX, slotY, slotW, slotH);
+
+        if (ratio > 0f) {
+            float fillW = Math.max(3f, slotW * ratio);
+            batch.setColor(fillColor);
+            batch.draw(solidPixelRegion, slotX, slotY, fillW, slotH);
+
+            // Kilau tipis di bagian atas agar isi bar berdimensi
+            batch.setColor(highlightColor);
+            batch.draw(solidPixelRegion, slotX, slotY + slotH * 0.62f,
+                fillW, Math.max(1f, slotH * 0.24f));
+        }
+
+        // Frame digambar terakhir di atas fill
+        batch.setColor(Color.WHITE);
+        batch.draw(frameRegion, x, y, width, height);
     }
 
     private TextureRegion getKeyIcon(int col, int row) {
@@ -266,6 +356,7 @@ public class UIAssets {
         if (penanceBtnTex != null) penanceBtnTex.dispose();
         if (penanceCardTex != null) penanceCardTex.dispose();
         if (penanceHpBarTex != null) penanceHpBarTex.dispose();
+        if (penanceBossHpBarTex != null) penanceBossHpBarTex.dispose();
         if (penanceWeaponBadgeTex != null) penanceWeaponBadgeTex.dispose();
         if (solidPixelTex != null) solidPixelTex.dispose();
         if (mainMenuBg != null) mainMenuBg.dispose();
