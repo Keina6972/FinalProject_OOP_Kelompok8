@@ -1,7 +1,6 @@
 package com.kelompok8.frontend.entities.enemies;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -12,18 +11,23 @@ import java.util.Map;
 
 public class Boss2Assets implements Disposable {
 
-
     private static final String SHEET_PATH = "Bos 2/boss2.png";
     private static final int CELL_WIDTH = 266;
     private static final int CELL_HEIGHT = 175;
+
+    private static final String DEATH_SHEET_PATH = "Bos 2/boss2_death.png";
+    private static final int DEATH_COLS = 4;
+    private static final int DEATH_ROWS = 4;
+    private static final int DEATH_FRAMES = 16;
 
     private static final String BG_PATH = "Bos 2/boss2bg.png";
     private static final String GROUND_PATH = "Bos 2/boss2ground.png";
 
     private Texture background;
     private Texture ground;
-
     private Texture sheet;
+    private Texture deathSheet;
+
     private final Map<String, Animation<TextureRegion>> animations = new HashMap<>();
     private final Map<String, TextureRegion> firstFrames = new HashMap<>();
 
@@ -64,6 +68,29 @@ public class Boss2Assets implements Disposable {
             Gdx.app.error("Boss2Assets", "Ground not found: " + GROUND_PATH);
         }
 
+        if (Gdx.files.internal(DEATH_SHEET_PATH).exists()) {
+            deathSheet = new Texture(Gdx.files.internal(DEATH_SHEET_PATH));
+            deathSheet.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
+            int deathCellW = deathSheet.getWidth() / DEATH_COLS;
+            int deathCellH = deathSheet.getHeight() / DEATH_ROWS;
+            TextureRegion[][] deathGrid = TextureRegion.split(deathSheet, deathCellW, deathCellH);
+
+            TextureRegion[] deathFrames = new TextureRegion[DEATH_FRAMES];
+            int idx = 0;
+            for (int r = 0; r < DEATH_ROWS && idx < DEATH_FRAMES; r++) {
+                for (int c = 0; c < DEATH_COLS && idx < DEATH_FRAMES; c++) {
+                    deathFrames[idx++] = new TextureRegion(deathGrid[r][c]);
+                }
+            }
+            Animation<TextureRegion> deathAnim = new Animation<>(1f / 12f, deathFrames);
+            deathAnim.setPlayMode(Animation.PlayMode.NORMAL);
+            animations.put("death", deathAnim);
+            firstFrames.put("death", deathFrames[0]);
+        } else {
+            Gdx.app.error("Boss2Assets", "Death sheet not found: " + DEATH_SHEET_PATH);
+        }
+
         register(grid, "idle", 4, 0, 6, 10f, true);
         register(grid, "walk", 4, 6, 7, 10f, true);
 
@@ -79,7 +106,7 @@ public class Boss2Assets implements Disposable {
         register(grid, "slash_recovery", 0, 7, 2, 5f, false);
 
         register(grid, "slam_windup", 1, 0, 3, 7f, false);
-        register(grid, "slam_fall", 1,3, 1, 10f, true);
+        register(grid, "slam_fall", 1, 3, 1, 10f, true);
         register(grid, "slam_recovery", 1, 4, 2, 8f, false);
 
         register(grid, "bounce_windup", 2, 0, 5, 14f, false);
@@ -150,6 +177,10 @@ public class Boss2Assets implements Disposable {
         if (sheet != null) {
             sheet.dispose();
             sheet = null;
+        }
+        if (deathSheet != null) {
+            deathSheet.dispose();
+            deathSheet = null;
         }
         if (background != null) {
             background.dispose();

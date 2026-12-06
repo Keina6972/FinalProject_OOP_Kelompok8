@@ -115,6 +115,7 @@ public class PlayState extends GameState {
             throw new IllegalArgumentException("Phase 2 hanya dapat dimulai pada Stage 3.");
         }
 
+
         this.playerStats = playerStats;
         this.stage = stage;
         this.startPhase2 = startPhase2;

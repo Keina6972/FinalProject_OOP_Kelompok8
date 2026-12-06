@@ -2,6 +2,7 @@ package com.kelompok8.frontend.entities.enemies;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -32,6 +33,9 @@ public class MiniBossB extends StateEnemy {
     private static final float DRAW_HEIGHT = 165f;
     private static final float DRAW_WIDTH = DRAW_HEIGHT * (266f / 175f);
 
+    private static final float DEATH_DRAW_HEIGHT = 110f;
+    private static final float DEATH_DRAW_WIDTH = DEATH_DRAW_HEIGHT * (266f / 175f);
+
     private final Map<AttackType, BossAttack> attacks = new EnumMap<>(AttackType.class);
     private final AttackSelector selector = new AttackSelector();
     private final MeleeActionPlanner planner = new MeleeActionPlanner();
@@ -48,6 +52,17 @@ public class MiniBossB extends StateEnemy {
     private boolean inAttack = false;
     private boolean inMovement = false;
 
+    private enum DeathPhase {
+        NONE,
+        FALLING_TO_GROUND,
+        PLAYING_ANIMATION
+    }
+
+    private static final float DEATH_FALL_GRAVITY = -1400f;
+
+    private DeathPhase deathPhase = DeathPhase.NONE;
+    private float deathVy = 0f;
+
     public MiniBossB(String name, float x, float y, Player target) {
         super(name, x, y, 60, 120, 100f, new Color(0.75f, 0.1f, 0.25f, 1f), target);
 
@@ -62,8 +77,37 @@ public class MiniBossB extends StateEnemy {
     }
 
     @Override
+    protected boolean deferDeactivationOnDefeat() {
+        return true;
+    }
+
+    @Override
+    protected void onDefeated() {
+        inAttack = false;
+        inMovement = false;
+        currentAttack = null;
+        currentMovement = null;
+
+        if (y > WorldConfig.GROUND_Y + 0.5f) {
+            deathPhase = DeathPhase.FALLING_TO_GROUND;
+            deathVy = 0f;
+            currentAnimKey = "idle";
+            animTimer = 0f;
+        } else {
+            y = WorldConfig.GROUND_Y;
+            startDeathAnimation();
+        }
+    }
+
+    private void startDeathAnimation() {
+        deathPhase = DeathPhase.PLAYING_ANIMATION;
+        currentAnimKey = "death";
+        animTimer = 0f;
+    }
+
+    @Override
     public boolean takeDamage(float damage) {
-        if (!active || isOffArena()) return false;
+        if (!active || deathPhase != DeathPhase.NONE || isOffArena()) return false;
 
         boolean defeated = super.takeDamage(damage);
 
@@ -136,9 +180,38 @@ public class MiniBossB extends StateEnemy {
     @Override
     protected void updateBehavior() {
         float dt = Gdx.graphics.getDeltaTime();
+
+        if (deathPhase != DeathPhase.NONE) {
+            updateDeathSequence(dt);
+            return;
+        }
+
         selector.update(dt);
         super.updateBehavior();
         updateAnimation(dt);
+    }
+
+    private void updateDeathSequence(float dt) {
+        if (deathPhase == DeathPhase.FALLING_TO_GROUND) {
+            animTimer += dt;
+            deathVy += DEATH_FALL_GRAVITY * dt;
+            y += deathVy * dt;
+
+            if (y <= WorldConfig.GROUND_Y) {
+                y = WorldConfig.GROUND_Y;
+                deathVy = 0f;
+                startDeathAnimation();
+            }
+            return;
+        }
+
+        if (deathPhase == DeathPhase.PLAYING_ANIMATION) {
+            animTimer += dt;
+            if (assets == null || assets.isAnimationFinished("death", animTimer)) {
+                deathPhase = DeathPhase.NONE;
+                active = false;
+            }
+        }
     }
 
     private void updateAnimation(float dt) {
@@ -214,13 +287,28 @@ public class MiniBossB extends StateEnemy {
                 }
             }
 
+            boolean isDeathAnim = "death".equals(currentAnimKey);
+            float targetHeight = isDeathAnim ? DEATH_DRAW_HEIGHT : DRAW_HEIGHT;
+            float targetWidth = isDeathAnim ? DEATH_DRAW_WIDTH : DRAW_WIDTH;
+
             float drawX = facingRight
-                ? getCenterX() - DRAW_WIDTH / 2f
-                : getCenterX() + DRAW_WIDTH / 2f;
-            float drawW = facingRight ? DRAW_WIDTH : -DRAW_WIDTH;
+                ? getCenterX() - targetWidth / 2f
+                : getCenterX() + targetWidth / 2f;
+            float drawW = facingRight ? targetWidth : -targetWidth;
             float drawY = getY() - 6f;
 
-            batch.draw(frame, drawX, drawY, drawW, DRAW_HEIGHT);
+            int srcFunc = batch.getBlendSrcFunc();
+            int dstFunc = batch.getBlendDstFunc();
+
+            if (isDeathAnim) {
+                batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+            }
+
+            batch.draw(frame, drawX, drawY, drawW, targetHeight);
+
+            if (isDeathAnim) {
+                batch.setBlendFunction(srcFunc, dstFunc);
+            }
         }
 
         if (inAttack && currentAttack != null) {
@@ -233,7 +321,7 @@ public class MiniBossB extends StateEnemy {
 
     @Override
     public void render(ShapeRenderer shape) {
-        if (!active) return;
+        if (!active || deathPhase != DeathPhase.NONE) return;
 
         boolean spriteDrawn = assets != null && assets.getFrame(currentAnimKey, animTimer) != null;
 
