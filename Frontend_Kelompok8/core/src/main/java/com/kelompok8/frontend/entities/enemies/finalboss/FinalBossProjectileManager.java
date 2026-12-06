@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
 import com.kelompok8.frontend.entities.Player;
+import com.kelompok8.frontend.utils.WorldConfig;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -215,7 +216,7 @@ public class FinalBossProjectileManager {
                 40f,
                 Math.min(
                     spawnX,
-                    1240f
+                    WorldConfig.WORLD_WIDTH - 40f
                 )
             );
 
@@ -243,7 +244,7 @@ public class FinalBossProjectileManager {
             0f,
             Math.min(
                 targetX - 90f,
-                1280f - 180f
+                WorldConfig.WORLD_WIDTH - 180f
             )
         );
 

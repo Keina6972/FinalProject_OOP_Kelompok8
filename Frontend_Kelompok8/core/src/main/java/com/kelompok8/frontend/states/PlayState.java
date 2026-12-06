@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
@@ -63,6 +64,7 @@ public class PlayState extends GameState {
 
     private final Boss boss;
     private final FinalBoss finalBoss;
+    private final FinalBossAssets finalBossAssets;
 
     private final ProjectileManager projectiles;
     private final GlyphLayout layout;
@@ -136,6 +138,7 @@ public class PlayState extends GameState {
 
         if (stage == 1) {
             this.finalBoss = null;
+            this.finalBossAssets = null;
             Boss1Assets b1Assets = GameAssetManager.getInstance().getBoss1Assets();
             float groundY = WorldConfig.GROUND_Y;
 
@@ -160,6 +163,7 @@ public class PlayState extends GameState {
 
         } else if (stage == 2) {
             this.finalBoss = null;
+            this.finalBossAssets = null;
             this.enemies.add(
                 new MiniBossB(
                     "Miniboss B",
@@ -170,16 +174,16 @@ public class PlayState extends GameState {
             );
 
         } else {
-            FinalBossAssets finalBossAssets = GameAssetManager.getInstance().getFinalBossAssets();
-            if (finalBossAssets == null) {
+            this.finalBossAssets = GameAssetManager.getInstance().getFinalBossAssets();
+            if (this.finalBossAssets == null) {
                 throw new IllegalStateException("FinalBossAssets belum dimuat.");
             }
 
             this.finalBoss = new FinalBoss(
                 WorldConfig.WORLD_WIDTH - 300f,
-                350f,
+                WorldConfig.GROUND_Y,
                 player,
-                finalBossAssets,
+                this.finalBossAssets,
                 startPhase2
             );
             this.enemies.add(finalBoss);
@@ -436,7 +440,9 @@ public class PlayState extends GameState {
 
         boolean hasStageGround =
             (boss1Assets != null && boss1Assets.getGround() != null) ||
-                (boss2Assets != null && boss2Assets.getGround() != null);
+                (boss2Assets != null && boss2Assets.getGround() != null) ||
+                (stage == 3 && finalBossAssets != null &&
+                    finalBossAssets.getPlatformRegion() != null);
 
         if (!hasStageGround) {
             shape.begin(ShapeRenderer.ShapeType.Filled);
@@ -473,6 +479,41 @@ public class PlayState extends GameState {
                 batch.draw(groundTex, 0f, 0f, WorldConfig.WORLD_WIDTH, WorldConfig.GROUND_Y);
             }
             batch.setColor(Color.WHITE);
+        }
+
+        // FINAL BOSS ARENA: background mengikuti phase, platform selalu berada
+        // pada GROUND_Y agar player dan boss Phase 1 berpijak pada permukaannya.
+        if (stage == 3 && finalBossAssets != null) {
+            Texture bgTex = startPhase2
+                ? finalBossAssets.getBackgroundPhase2()
+                : finalBossAssets.getBackgroundPhase1();
+
+            if (bgTex != null) {
+                batch.setColor(Color.WHITE);
+                batch.draw(
+                    bgTex,
+                    0f, 0f,
+                    WorldConfig.WORLD_WIDTH,
+                    WorldConfig.WORLD_HEIGHT
+                );
+            }
+
+            TextureRegion arenaPlatform = finalBossAssets.getPlatformRegion();
+            if (arenaPlatform != null) {
+                float platformHeight =
+                    WorldConfig.WORLD_WIDTH
+                        * arenaPlatform.getRegionHeight()
+                        / (float) arenaPlatform.getRegionWidth();
+
+                batch.setColor(Color.WHITE);
+                batch.draw(
+                    arenaPlatform,
+                    0f,
+                    WorldConfig.GROUND_Y - platformHeight,
+                    WorldConfig.WORLD_WIDTH,
+                    platformHeight
+                );
+            }
         }
 
         for (Platform platform : platforms) {

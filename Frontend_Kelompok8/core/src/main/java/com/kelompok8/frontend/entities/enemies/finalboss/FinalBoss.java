@@ -181,7 +181,13 @@ public class FinalBoss extends Enemy {
         this.assets = assets;
         this.phase2 = startPhase2;
 
-        this.baseY = y;
+        // Phase 1 selalu berpijak pada permukaan arena.
+        // Phase 2 juga mulai dari tanah, lalu terbang melalui animasi Awakening.
+        this.y = WorldConfig.GROUND_Y;
+        this.baseY = Math.min(
+            MAX_HOVER_Y,
+            MIN_HOVER_Y + 80f
+        );
 
         this.projectileManager =
             new FinalBossProjectileManager(assets);
@@ -263,14 +269,14 @@ public class FinalBoss extends Enemy {
             updateFacingDirection();
         }
 
-        // Hover hanya ketika idle atau movement.
-        if (
+        // Phase 1 tidak pernah hover/terbang.
+        if (!phase2) {
+            y = WorldConfig.GROUND_Y;
+        } else if (
             currentState == State.IDLE ||
                 currentState == State.MOVE
         ) {
-
             hoverTime += dt;
-
             updateHover(dt);
         }
 
@@ -279,6 +285,7 @@ public class FinalBoss extends Enemy {
             updatePhase2(dt);
         } else {
             updatePhase1(dt);
+            y = WorldConfig.GROUND_Y;
         }
     }
 
@@ -679,18 +686,21 @@ public class FinalBoss extends Enemy {
     // ==================================================
 
     private void updateAwakening() {
+        // Naik perlahan dari permukaan platform selama animasi Awakening.
+        float duration = Math.max(
+            0.01f,
+            assets.getDuration("AWAKENING_V2")
+        );
+        float progress = Math.min(1f, stateTimer / duration);
+        float smoothProgress = progress * progress * (3f - 2f * progress);
 
-        if (
-            stateTimer >= assets.getDuration("AWAKENING_V2")
-        ) {
+        y = WorldConfig.GROUND_Y
+            + (baseY - WorldConfig.GROUND_Y) * smoothProgress;
 
-            baseY = y;
-
+        if (progress >= 1f) {
+            y = baseY;
             changeState(State.IDLE);
-
-            System.out.println(
-                "[DRACULA] PHASE 2 ACTIVE"
-            );
+            System.out.println("[DRACULA] PHASE 2 ACTIVE - AIRBORNE");
         }
     }
 

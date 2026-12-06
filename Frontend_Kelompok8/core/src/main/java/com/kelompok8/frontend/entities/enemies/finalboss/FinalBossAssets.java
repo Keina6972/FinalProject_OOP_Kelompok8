@@ -19,6 +19,10 @@ public class FinalBossAssets {
     private final Map<String, TextureRegion> firstFrames =
         new HashMap<>();
 
+    private Texture backgroundPhase1;
+    private Texture backgroundPhase2;
+    private TextureRegion platformRegion;
+
     public FinalBossAssets(GameAssetManager assetManager) {
 
         if (assetManager == null) {
@@ -40,6 +44,7 @@ public class FinalBossAssets {
 
         loadPhase2Animations();
 
+        loadArenaAssets();
         validateRequiredAnimations();
 
         System.out.println(
@@ -64,86 +69,18 @@ public class FinalBossAssets {
     // ==================================================
 
     public void loadPhase1MovementAnimations() {
-
-        // IDLE V1
-
-        loadGridAnimation(
-            "IDLE_V1",
-            "FinalBossV1/IdelV1.png",
-            4, 2, 8,
-            0.12f,
-            Animation.PlayMode.LOOP
-        );
-
-        // MOVE V1
-
-        loadGridAnimation(
-            "MOVE_V1",
-            "FinalBossV1/MoveV1.png",
-            8, 2, 16,
-            0.08f,
-            Animation.PlayMode.LOOP
-        );
-
-        // DASH V1
-
-        loadGridAnimation(
-            "DASH_V1",
-            "FinalBossV1/DashV1.png",
-            6, 2, 12,
-            0.07f,
-            Animation.PlayMode.NORMAL
-        );
+        loadGridAnimation("IDLE_V1", "FinalBossV1/IdelV1.png", 8, 2, 16, 0.12f, Animation.PlayMode.LOOP);
+        loadGridAnimation("MOVE_V1", "FinalBossV1/MoveV1.png", 8, 2, 16, 0.08f, Animation.PlayMode.LOOP);
+        loadGridAnimation("DASH_V1", "FinalBossV1/DashV1.png", 6, 2, 12, 0.07f, Animation.PlayMode.NORMAL);
     }
-
-    // ==================================================
-    // PHASE 1 ATTACK
-    // ==================================================
 
     public void loadPhase1AttackAnimations() {
-
-        // SHOOT V1
-
-        loadGridAnimation(
-            "SHOOT_V1",
-            "FinalBossV1/ShootV1.png",
-            8, 2, 16,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // BULLET V1
-
-        loadGridAnimation(
-            "BULLET_V1",
-            "FinalBossV1/BulletV1.png",
-            8, 1, 8,
-            0.07f,
-            Animation.PlayMode.LOOP
-        );
-
-        // WINGS ATTACK V1
-
-        loadGridAnimation(
-            "WINGS_ATTACK_V1",
-            "FinalBossV1/Wings Attack.png",
-            8, 2, 16,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // DEATH V1
-
-        loadGridAnimation(
-            "DEATH_V1",
-            "FinalBossV1/MatiV1.png",
-            8, 1, 8,
-            0.12f,
-            Animation.PlayMode.NORMAL
-        );
+        loadGridAnimation("SHOOT_V1", "FinalBossV1/ShootV1.png", 6, 2, 12, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("BULLET_V1", "FinalBossV1/BulletV1.png", 4, 1, 4, 0.07f, Animation.PlayMode.LOOP);
+        loadGridAnimation("WINGS_ATTACK_V1", "FinalBossV1/Wings Attack.png", 5, 2, 10, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("DEATH_V1", "FinalBossV1/DeathV1.png", 6, 2, 12, 0.12f, Animation.PlayMode.NORMAL);
     }
 
-    // ==================================================
     // PHASE 2 ANIMATIONS
     // ==================================================
 
@@ -161,193 +98,65 @@ public class FinalBossAssets {
     // ==================================================
 
     public void loadPhase2MovementAnimations() {
-
-        // AWAKENING V2
-
-        loadGridAnimation(
-            "AWAKENING_V2",
-            "FinalBossV2/KebangkitanV2.png",
-            8, 3, 24,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // IDLE V2
-
-        loadGridAnimation(
-            "IDLE_V2",
-            "FinalBossV2/IdelV2.png",
-            8, 1, 8,
-            0.12f,
-            Animation.PlayMode.LOOP
-        );
-
-        // MOVE V2
-
-        loadGridAnimation(
-            "MOVE_V2",
-            "FinalBossV2/MoveV2.png",
-            8, 1, 8,
-            0.08f,
-            Animation.PlayMode.LOOP
-        );
-
-        // DASH V2
-
-        loadGridAnimation(
-            "DASH_V2",
-            "FinalBossV2/DashV2.png",
-            8, 3, 24,
-            0.07f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // DIVE V2
-
-        loadGridAnimation(
-            "DIVE_V2",
-            "FinalBossV2/MenukikV2.png",
-            8, 2, 16,
-            0.07f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // TAKE OFF V2
-
-        loadGridAnimation(
-            "TAKE_OFF_V2",
-            "FinalBossV2/TaakeOffV2.png",
-            8, 2, 16,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // DEATH V2
-
-        loadGridAnimation(
-            "DEATH_V2",
-            "FinalBossV2/MatiV2.png",
-            8, 3, 24,
-            0.10f,
-            Animation.PlayMode.NORMAL
-        );
+        loadGridAnimation("AWAKENING_V2", "FinalBossV2/KebangkitanV2.png", 8, 3, 24, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("IDLE_V2", "FinalBossV2/IdelV2.png", 8, 1, 8, 0.12f, Animation.PlayMode.LOOP);
+        loadGridAnimation("MOVE_V2", "FinalBossV2/MoveV2.png", 8, 1, 8, 0.08f, Animation.PlayMode.LOOP);
+        aliasAnimation("DASH_V2", "MOVE_V2");
+        loadGridAnimation("DIVE_V2", "FinalBossV2/MenukikV2.png", 8, 2, 16, 0.07f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("TAKE_OFF_V2", "FinalBossV2/TaakeOffV2.png", 8, 1, 8, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("DEATH_V2", "FinalBossV2/MatiV2.png", 8, 3, 24, 0.10f, Animation.PlayMode.NORMAL);
     }
 
-    // ==================================================
     // PHASE 2 ATTACK
     // ==================================================
 
     public void loadPhase2AttackAnimations() {
-
-        // CHARGE ENERGY V2
-
-        loadGridAnimation(
-            "CHARGE_ENERGY_V2",
-            "FinalBossV2/ChargeEnergyV2.png",
-            8, 2, 16,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // SLASH ATTACK V2
-
-        loadGridAnimation(
-            "SLASH_ATTACK_V2",
-            "FinalBossV2/SlashAnimationV2.png",
-            8, 1, 8,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // SLASH PROJECTILE V2
-
-        loadGridAnimation(
-            "SLASH_PROJECTILE_V2",
-            "FinalBossV2/SlashV2.png",
-            8, 1, 8,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
+        loadGridAnimation("CHARGE_ENERGY_V2", "FinalBossV2/ChargeEnergyV2.png", 8, 2, 16, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("SLASH_ATTACK_V2", "FinalBossV2/SlashAnimationV2.png", 8, 1, 8, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("SLASH_PROJECTILE_V2", "FinalBossV2/SlashV2.png", 4, 1, 4, 0.08f, Animation.PlayMode.NORMAL);
     }
 
-    // ==================================================
     // PHASE 2 EFFECTS
     // ==================================================
 
     public void loadPhase2EffectAnimations() {
+        loadGridAnimation("METEOR_ANIMATION_V2", "FinalBossV2/MeteorAnimasiV2.png", 8, 4, 32, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("METEOR_PROJECTILE_V2", "FinalBossV2/MeteorV2.png", 4, 1, 4, 0.08f, Animation.PlayMode.LOOP);
+        loadGridAnimation("PROJECTILE_V2", "FinalBossV2/ProyectailV2.png", 4, 1, 4, 0.08f, Animation.PlayMode.LOOP);
+        loadGridAnimation("ULTIMATE_V2", "FinalBossV2/UltimateV2.png", 8, 3, 24, 0.08f, Animation.PlayMode.NORMAL);
+        loadGridAnimation("ULTIMATE_BEAM_V2", "FinalBossV2/UltimateBeamV2.png", 10, 2, 20, 0.08f, Animation.PlayMode.LOOP);
 
-        // ROAR V2
-
-        loadGridAnimation(
-            "ROAR_V2",
-            "FinalBossV2/BerteriakV2.png",
-            8, 4, 32,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // SHOCKWAVE V2
-
-        loadGridAnimation(
-            "SHOCKWAVE_V2",
-            "FinalBossV2/GelombangV2.png",
-            8, 3, 24,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // METEOR ANIMATION V2
-
-        loadGridAnimation(
-            "METEOR_ANIMATION_V2",
-            "FinalBossV2/MeteorAnimasiV2.png",
-            8, 4, 32,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // METEOR PROJECTILE V2
-
-        loadGridAnimation(
-            "METEOR_PROJECTILE_V2",
-            "FinalBossV2/MeteorV2.png",
-            8, 3, 24,
-            0.08f,
-            Animation.PlayMode.LOOP
-        );
-
-        // PROJECTILE V2
-
-        loadGridAnimation(
-            "PROJECTILE_V2",
-            "FinalBossV2/ProyectailV2.png",
-            8, 1, 8,
-            0.08f,
-            Animation.PlayMode.LOOP
-        );
-
-        // ULTIMATE V2
-
-        loadGridAnimation(
-            "ULTIMATE_V2",
-            "FinalBossV2/UltimateV2.png",
-            8, 3, 24,
-            0.08f,
-            Animation.PlayMode.NORMAL
-        );
-
-        // ULTIMATE BEAM V2
-
-        loadGridAnimation(
-            "ULTIMATE_BEAM_V2",
-            "FinalBossV2/UltimateBeamV2.png",
-            8, 2, 16,
-            0.08f,
-            Animation.PlayMode.LOOP
-        );
+        // Tidak ada file Roar/Shockwave pada asset pack ini.
+        aliasAnimation("ROAR_V2", "CHARGE_ENERGY_V2");
+        aliasAnimation("SHOCKWAVE_V2", "PROJECTILE_V2");
     }
 
-    // ==================================================
+    private void loadArenaAssets() {
+        backgroundPhase1 = assetManager.loadTexture("FinalBossV1/BG_Phase1.png");
+        backgroundPhase2 = assetManager.loadTexture("FinalBossV2/BG_PhaseDuah.png");
+        Texture platform = assetManager.loadTexture("FinalBossV1/Flatfromm.png");
+
+        int cropTop = 264;
+        int cropBottom = 668;
+        int cropHeight = cropBottom - cropTop;
+        int libGdxY = platform.getHeight() - cropBottom;
+        platformRegion = new TextureRegion(platform, 0, libGdxY, platform.getWidth(), cropHeight);
+    }
+
+    private void aliasAnimation(String alias, String sourceKey) {
+        Animation<TextureRegion> source = animations.get(sourceKey);
+        TextureRegion first = firstFrames.get(sourceKey);
+        if (source == null || first == null) {
+            throw new IllegalStateException("Alias " + alias + " sumber tidak tersedia: " + sourceKey);
+        }
+        animations.put(alias, source);
+        firstFrames.put(alias, first);
+    }
+
+    public Texture getBackgroundPhase1() { return backgroundPhase1; }
+    public Texture getBackgroundPhase2() { return backgroundPhase2; }
+    public TextureRegion getPlatformRegion() { return platformRegion; }
+
     // GRID ANIMATION LOADER
     // ==================================================
 
