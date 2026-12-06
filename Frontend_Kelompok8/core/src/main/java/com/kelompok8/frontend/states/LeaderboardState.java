@@ -17,6 +17,7 @@ import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.GothicUI;
 import com.kelompok8.frontend.ui.ScreenTransition;
 import com.kelompok8.frontend.ui.UIAssets;
+import com.kelompok8.frontend.utils.ScoreGrade;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 import java.util.ArrayList;
@@ -188,10 +189,11 @@ public class LeaderboardState extends GameState {
         BitmapFont headerFont = fonts.bodyFont;
         BitmapFont rowFont = fonts.bodyFont;
 
-        float colRankX = panelBounds.x + 56f;
-        float colNameX = panelBounds.x + 150f;
-        float colTimeX = panelBounds.x + 440f;
-        float colHpX = panelBounds.x + 600f;
+        float colRankX = panelBounds.x + 46f;
+        float colNameX = panelBounds.x + 132f;
+        float colTimeX = panelBounds.x + 390f;
+        float colHpX = panelBounds.x + 528f;
+        float colGradeX = panelBounds.x + 634f;
         float headerY = panelBounds.y + panelBounds.height - 42f;
 
         headerFont.setColor(GothicUI.LANTERN_AMBER);
@@ -199,6 +201,10 @@ public class LeaderboardState extends GameState {
         headerFont.draw(batch, "PLAYER", colNameX, headerY);
         headerFont.draw(batch, "TIME", colTimeX, headerY);
         headerFont.draw(batch, "HP", colHpX, headerY);
+        headerFont.draw(batch, "GRADE", colGradeX, headerY);
+
+        layout.setText(headerFont, "GRADE");
+        float gradeColCenterX = colGradeX + (layout.width / 2f);
 
         if (loading) {
             drawCenteredPanelMessage(batch, rowFont, "Loading leaderboard...", GothicUI.MUTED_SILVER);
@@ -239,12 +245,18 @@ public class LeaderboardState extends GameState {
             String nameText = formatName(entry.getPlayerName());
             String timeText = String.format(Locale.US, "%.2fs", entry.getCompletionTime());
             String hpText = String.format(Locale.US, "%.0f", entry.getRemainingHp());
+            ScoreGrade grade = ScoreGrade.fromRemainingHp(entry.getRemainingHp());
+            String gradeText = grade.getLabel();
 
             rowFont.setColor(rowColor);
             rowFont.draw(batch, rankText, colRankX, y);
             rowFont.draw(batch, nameText, colNameX, y);
             rowFont.draw(batch, timeText, colTimeX, y);
             rowFont.draw(batch, hpText, colHpX, y);
+
+            layout.setText(rowFont, gradeText);
+            rowFont.setColor(grade.getColor());
+            rowFont.draw(batch, gradeText, gradeColCenterX - (layout.width / 2f), y);
         }
     }
 

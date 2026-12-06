@@ -19,6 +19,7 @@ import com.kelompok8.frontend.ui.FontManager;
 import com.kelompok8.frontend.ui.GothicUI;
 import com.kelompok8.frontend.ui.ScreenTransition;
 import com.kelompok8.frontend.ui.UIAssets;
+import com.kelompok8.frontend.utils.ScoreGrade;
 import com.kelompok8.frontend.utils.WorldConfig;
 
 import java.util.Locale;
@@ -43,9 +44,9 @@ public class VictoryState extends GameState {
         this.animatedBg = new AnimatedMenuBackground();
 
         float panelW = 540f;
-        float panelH = 220f;
+        float panelH = 256f;
         float panelX = (WorldConfig.WORLD_WIDTH - panelW) / 2f;
-        float panelY = WorldConfig.WORLD_HEIGHT * 0.32f;
+        float panelY = WorldConfig.WORLD_HEIGHT * 0.29f;
         this.summaryPanel = new Rectangle(panelX, panelY, panelW, panelH);
 
         float btnW = 230f;
@@ -144,7 +145,7 @@ public class VictoryState extends GameState {
 
         String playerName = "PENITENT: " + playerStats.getPlayerName();
         layout.setText(infoFont, playerName);
-        infoFont.draw(batch, playerName, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 46f);
+        infoFont.draw(batch, playerName, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 42f);
 
         String hpText = String.format(
             Locale.US,
@@ -153,7 +154,7 @@ public class VictoryState extends GameState {
             playerStats.getMaxHp()
         );
         layout.setText(infoFont, hpText);
-        infoFont.draw(batch, hpText, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 102f);
+        infoFont.draw(batch, hpText, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 96f);
 
         String timeText = String.format(
             Locale.US,
@@ -161,7 +162,13 @@ public class VictoryState extends GameState {
             playerStats.getElapsedTime()
         );
         layout.setText(infoFont, timeText);
-        infoFont.draw(batch, timeText, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 158f);
+        infoFont.draw(batch, timeText, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 150f);
+
+        ScoreGrade grade = ScoreGrade.fromRemainingHp(playerStats.getCurrentHp());
+        String gradeText = "GRADE: " + grade.getLabel();
+        layout.setText(infoFont, gradeText);
+        infoFont.setColor(grade.getColor());
+        infoFont.draw(batch, gradeText, (screenW - layout.width) / 2f, summaryPanel.y + summaryPanel.height - 204f);
 
         GothicUI.drawButton(batch, fonts.buttonFont, layout, ui, "PLAY AGAIN", playAgainButton, selectedOption == 0, 1f);
         GothicUI.drawButton(batch, fonts.buttonFont, layout, ui, "MAIN MENU", mainMenuButton, selectedOption == 1, 1f);
