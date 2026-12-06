@@ -11,7 +11,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 
 public final class GothicUI {
-    // Palet warna resmi Last Penance (tanpa kuning)
+    // Palet warna resmi Last Penance
     public static final Color ASHEN_SILVER = new Color(0.894f, 0.875f, 0.875f, 1f);  // #E4DFDF
     public static final Color MUTED_SILVER = new Color(0.66f, 0.64f, 0.68f, 1f);
     public static final Color CRIMSON_ROSE = new Color(1.0f, 0.48f, 0.44f, 1f);      // #FF7A70 (Hover/Active)
