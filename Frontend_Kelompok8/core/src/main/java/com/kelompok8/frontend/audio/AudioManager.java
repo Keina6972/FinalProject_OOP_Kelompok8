@@ -93,6 +93,24 @@ public class AudioManager {
         playBgm("audio/boss2bgm.mp3", true);
     }
 
+    /** Memutar musik Final Boss ketika Dracula berada di Phase 1. */
+    public void playFinalBossPhase1Bgm() {
+        playFirstAvailableBgm(
+            true,
+            "audio/FinalBoss_Phase1.mp3",
+            "FinalBoss_Phase1.mp3"
+        );
+    }
+
+    /** Memutar musik Final Boss ketika Dracula berada di Phase 2. */
+    public void playFinalBossPhase2Bgm() {
+        playFirstAvailableBgm(
+            true,
+            "audio/FinalBoss_Phase2.mp3",
+            "FinalBoss_Phase2.mp3"
+        );
+    }
+
     private void playFirstAvailableBgm(boolean looping, String... paths) {
         for (String path : paths) {
             if (Gdx.files.internal(path).exists()) {

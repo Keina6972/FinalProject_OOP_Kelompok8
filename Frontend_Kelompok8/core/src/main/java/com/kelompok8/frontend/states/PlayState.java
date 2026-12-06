@@ -196,6 +196,13 @@ public class PlayState extends GameState {
             audio.playBoss1Bgm();
         } else if (stage == 2) {
             audio.playBoss2Bgm();
+        } else if (stage == 3) {
+            // Final Boss menggunakan BGM berbeda untuk setiap phase.
+            if (startPhase2) {
+                audio.playFinalBossPhase2Bgm();
+            } else {
+                audio.playFinalBossPhase1Bgm();
+            }
         }
     }
 
